@@ -19,6 +19,8 @@ services:
         sync: false
       - key: FRONTEND_URL
         value: https://www.trendorabay.com
+      - key: GOOGLE_CLIENT_ID
+        value: 601192253955-rhapj8rjp435idurdk6bcuof0jtqjn6s.apps.googleusercontent.com
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY
