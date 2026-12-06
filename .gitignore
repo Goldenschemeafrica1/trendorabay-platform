@@ -31,6 +31,7 @@ Thumbs.db
 backend/uploads/
 .vercel
 .env*
+!frontend/.env.production
 
 # Logs
 *.log
