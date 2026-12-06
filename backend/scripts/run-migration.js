@@ -8,7 +8,6 @@ const __dirname = path.dirname(__filename);
 
 async function runMigration() {
   try {
-    console.log('Starting database migration...');
     
     // Read the migration SQL file
     const migrationPath = path.join(__dirname, '../database/migrations/add_performance_indexes.sql');

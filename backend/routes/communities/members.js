@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../../config/database.js';
+import auth from '../../middleware/auth.js';
 
 const router = express.Router();
 
@@ -11,7 +12,7 @@ router.get('/:id/members', async (req, res, next) => {
               cm.role, cm.joined_at
        FROM community_members cm
        JOIN users u ON cm.user_id = u.id
-       WHERE cm.community_id = ? AND cm.status = 'active'
+       WHERE cm.community_id = ?
        ORDER BY cm.joined_at DESC`,
       [req.params.id]
     );
@@ -22,14 +23,9 @@ router.get('/:id/members', async (req, res, next) => {
 });
 
 // Join community
-router.post('/:id/join', async (req, res, next) => {
+router.post('/:id/join', auth, async (req, res, next) => {
   try {
-    const { user_id } = req.body;
-    console.log('Join request - community_id:', req.params.id, 'user_id:', user_id, 'body:', req.body);
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'user_id is required' });
-    }
+    const user_id = req.userId;
 
     // Check if already a member
     const [existing] = await pool.query(
@@ -42,8 +38,8 @@ router.post('/:id/join', async (req, res, next) => {
     }
 
     await pool.query(
-      `INSERT INTO community_members (community_id, user_id, role, status, joined_at)
-       VALUES (?, ?, 'member', 'active', NOW())`,
+      `INSERT INTO community_members (community_id, user_id, role, joined_at)
+       VALUES (?, ?, 'member', NOW())`,
       [req.params.id, user_id]
     );
 
@@ -61,10 +57,10 @@ router.post('/:id/join', async (req, res, next) => {
 });
 
 // Leave community
-router.post('/:id/leave', async (req, res, next) => {
+router.post('/:id/leave', auth, async (req, res, next) => {
   try {
-    const { user_id } = req.body;
-    
+    const user_id = req.userId;
+
     await pool.query(
       'DELETE FROM community_members WHERE community_id = ? AND user_id = ?',
       [req.params.id, user_id]
@@ -78,6 +74,7 @@ router.post('/:id/leave', async (req, res, next) => {
     
     res.json({ success: true, message: 'Left community successfully' });
   } catch (error) {
+    console.error('Error leaving community:', error);
     next(error);
   }
 });

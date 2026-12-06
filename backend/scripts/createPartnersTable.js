@@ -17,7 +17,6 @@ const createPartnersTable = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
-    console.log('Partnership proposals table created successfully');
 
     process.exit(0);
   } catch (error) {

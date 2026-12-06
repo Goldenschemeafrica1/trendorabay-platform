@@ -6,7 +6,6 @@ async function checkStoriesDisplaySection() {
       'SELECT id, title, display_section FROM stories LIMIT 20'
     );
 
-    console.log('Stories display_section values:');
     stories.forEach(story => {
       console.log(`ID: ${story.id}, Title: "${story.title}", Section: ${story.display_section}`);
     });

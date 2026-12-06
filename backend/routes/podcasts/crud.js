@@ -2,11 +2,12 @@ import express from 'express';
 import pool from '../../config/database.js';
 import { cacheDelPattern } from '../../config/redis.js';
 import { getPodcastImageUrl } from '../../utils/imageHelpers.js';
+import adminAuth from '../../middleware/adminAuth.js';
 
 const router = express.Router();
 
 // Create podcast
-router.post('/', async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const {
       title,
@@ -73,7 +74,7 @@ router.post('/', async (req, res, next) => {
 });
 
 // Update podcast
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const {
       title,
@@ -141,7 +142,7 @@ router.put('/:id', async (req, res, next) => {
 });
 
 // Delete podcast
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM podcasts WHERE id = ?',

@@ -40,7 +40,6 @@ const mediaFiles = [
 
 const populateGallery = async () => {
   try {
-    console.log('Starting to populate gallery table...');
 
     for (let i = 0; i < mediaFiles.length; i++) {
       const filename = mediaFiles[i];

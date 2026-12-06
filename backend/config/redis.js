@@ -21,7 +21,6 @@ export const getRedisClient = async () => {
 
   // Enable Redis in production for caching (enabled by default)
   if (process.env.NODE_ENV === 'production' && process.env.ENABLE_REDIS === 'false') {
-    console.log('⚠️  Redis explicitly disabled in production - caching will not work optimally');
     isRedisAvailable = false;
     return null;
   }
@@ -62,7 +61,6 @@ export const getRedisClient = async () => {
     });
 
     redisClient.on('connect', () => {
-      console.log('Redis Client Connected');
       isRedisAvailable = true;
     });
 

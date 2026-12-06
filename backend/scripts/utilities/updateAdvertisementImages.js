@@ -4,7 +4,6 @@ async function updateAdvertisementImages() {
   try {
     // Show current advertisements
     const [ads] = await pool.query('SELECT id, title, image_url FROM advertisements');
-    console.log('Current advertisements:');
     ads.forEach(ad => {
       console.log(`ID: ${ad.id}, Title: ${ad.title}, Image URL: ${ad.image_url}`);
     });

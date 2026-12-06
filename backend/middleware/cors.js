@@ -6,19 +6,25 @@ const normalizeOrigin = (origin) => {
   return origin.replace(/\/$/, '');
 };
 
-// Build allowed origins list from environment and hardcoded values
-const allowedOrigins = [
-  normalizeOrigin(process.env.FRONTEND_URL || 'http://localhost:5173'),
+// Localhost origins are only allowed outside production
+const isProduction = process.env.NODE_ENV === 'production';
+const devOrigins = isProduction ? [] : [
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:5175',
-  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5173'
+];
+
+// Build allowed origins list from environment and hardcoded values
+const allowedOrigins = [
+  normalizeOrigin(process.env.FRONTEND_URL || (isProduction ? '' : 'http://localhost:5173')),
+  ...devOrigins,
   'https://trendorabay-platform-j5j0e39eq-golden-scheme-africa-s-projects.vercel.app',
   'https://trendorabay-platform-qn53sqsys-golden-scheme-africa-s-projects.vercel.app',
   'https://trendorabay-platform.vercel.app',
   'https://trendorabay.com',
   'https://www.trendorabay.com'
-];
+].filter(Boolean);
 
 // Add additional origins from environment variable if provided
 if (process.env.ADDITIONAL_ALLOWED_ORIGINS) {
@@ -33,17 +39,15 @@ export const corsMiddleware = cors({
   origin: function (origin, callback) {
     // Allow requests without origin header (same-origin requests, health checks, monitoring)
     if (!origin) {
-      console.warn('CORS: Allowing request with no origin');
       return callback(null, true);
     }
 
     const normalizedOrigin = normalizeOrigin(origin);
 
     if (allowedOrigins.indexOf(normalizedOrigin) !== -1) {
-      console.log(`CORS: Origin ${normalizedOrigin} allowed`);
       callback(null, true);
     } else {
-      console.error(`CORS: Origin ${normalizedOrigin} not allowed. Allowed origins: ${allowedOrigins.join(', ')}`);
+      console.error(`CORS: Origin ${normalizedOrigin} not allowed.`);
       callback(new Error('Not allowed by CORS'));
     }
   },

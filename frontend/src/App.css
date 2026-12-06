@@ -18,6 +18,7 @@ body {
   color: var(--deep-green, #1e2a1e);
   line-height: 1.6;
   overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: auto;
 }
 
@@ -30,6 +31,7 @@ html {
 /* Force scroll position to top immediately */
 html, body {
   overflow-x: hidden;
+  overflow-x: clip;
   margin: 0;
   padding: 0;
 }
@@ -44,6 +46,7 @@ html, body {
   width: 100%;
   max-width: none;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Prevent footer flash on page load */
@@ -341,14 +344,17 @@ button {
 @media (min-width: 768px) and (max-width: 1024px) {
   body {
     overflow-x: hidden;
+  overflow-x: clip;
   }
 
   .app {
     overflow-x: hidden;
+  overflow-x: clip;
   }
 
   .main-content {
     overflow-x: hidden;
+  overflow-x: clip;
   }
 
   * {

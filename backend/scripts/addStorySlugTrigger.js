@@ -3,7 +3,6 @@ import pool from '../config/database.js';
 
 async function addStorySlugTrigger() {
   try {
-    console.log('Adding trigger to ensure stories always have slugs...');
 
     // Drop the trigger if it exists (to avoid errors on re-run)
     try {
@@ -33,7 +32,6 @@ async function addStorySlugTrigger() {
       END
     `);
 
-    console.log('✓ INSERT trigger created');
 
     // Create a trigger for UPDATE (in case title changes and slug becomes null)
     await pool.query(`
@@ -51,8 +49,6 @@ async function addStorySlugTrigger() {
       END
     `);
 
-    console.log('✓ UPDATE trigger created');
-    console.log('\nTriggers added successfully! Stories will now always have slugs.');
   } catch (error) {
     console.error('Error adding triggers:', error.message);
     process.exit(1);
@@ -60,6 +56,5 @@ async function addStorySlugTrigger() {
 }
 
 addStorySlugTrigger().then(() => {
-  console.log('Script completed successfully.');
   process.exit(0);
 });

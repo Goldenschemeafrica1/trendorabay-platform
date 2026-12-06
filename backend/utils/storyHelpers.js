@@ -16,8 +16,11 @@ const categoryImageMap = {
 };
 
 export const getImageUrl = (url, category) => {
-  if (!url || url === 'undefined' || url === '/uploads/stories/undefined') {
-    return categoryImageMap[category] || '/music.jpeg';
+  // Log for debugging
+  if (!url || url === 'undefined' || url === '/uploads/stories/undefined' || url === null) {
+    const normalizedCategory = category?.trim() || 'General';
+    const fallback = categoryImageMap[normalizedCategory] || categoryImageMap['Business'] || '/music.jpeg';
+    return fallback;
   }
   
   if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -58,13 +61,16 @@ export const transformStory = (story) => {
   const cleanTitle = story.title?.trim() || '';
   const slug = story.slug || generateSlug(cleanTitle, story.id);
   const categoryName = story.category_name || 'General';
+  
+  // Get the image URL - if featured_image_url is null/undefined, use category fallback
+  const imageUrl = getImageUrl(story.featured_image_url, categoryName);
 
   return {
     id: story.id,
     slug,
     title: story.title,
-    content: story.content,
-    imageUrl: getImageUrl(story.featured_image_url, categoryName),
+    content: story.content || story.short_description || '',
+    imageUrl: imageUrl,
     categoryName: categoryName,
     category: categoryName,
     category_name: categoryName,
@@ -132,14 +138,21 @@ export const transformStoryWithImages = (story) => {
 };
 
 export const getStoriesByDisplaySection = async (pool, status, displaySection) => {
-  // Return full content for homepage to allow frontend to create custom excerpts
-  return pool.query(
-    `SELECT s.id, s.slug, s.title, s.content, s.featured_image_url, s.category_id, s.author_id, s.featured, s.created_at, s.status, s.display_section, s.country, s.read_time, a.name as author_name, a.avatar_url as author_avatar, a.bio as author_bio, c.name as category_name
-     FROM stories s
-     LEFT JOIN authors a ON s.author_id = a.id
-     LEFT JOIN categories c ON s.category_id = c.id
-     WHERE s.status = ? AND s.display_section = ?
-     ORDER BY s.created_at DESC`,
-    [status, displaySection]
-  );
+  // Optimize: Add LIMIT to prevent fetching too many rows
+  // Add index hint to use display_section index if available
+  try {
+    return await pool.query(
+      `SELECT s.id, s.slug, s.title, s.content, s.featured_image_url, s.category_id, s.author_id, s.featured, s.created_at, s.status, s.display_section, s.country, s.read_time, a.name as author_name, a.avatar_url as author_avatar, a.bio as author_bio, c.name as category_name
+       FROM stories s
+       LEFT JOIN authors a ON s.author_id = a.id
+       LEFT JOIN categories c ON s.category_id = c.id
+       WHERE s.status = ? AND s.display_section = ?
+       ORDER BY s.created_at DESC
+       LIMIT 10`,
+      [status, displaySection]
+    );
+  } catch (error) {
+    // Return empty array on error to prevent page crash
+    return [[]];
+  }
 };

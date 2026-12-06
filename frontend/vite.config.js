@@ -21,6 +21,11 @@ export default defineConfig({
             }
           });
         }
+      },
+      '/uploads': {
+        target: 'http://localhost:10000',
+        changeOrigin: true,
+        secure: false
       }
     }
   },

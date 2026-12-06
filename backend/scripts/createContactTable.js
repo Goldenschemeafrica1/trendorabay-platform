@@ -15,7 +15,6 @@ const createContactTable = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
-    console.log('Contact messages table created successfully');
 
     process.exit(0);
   } catch (error) {

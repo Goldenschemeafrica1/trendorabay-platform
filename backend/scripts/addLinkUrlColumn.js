@@ -13,9 +13,7 @@ const addLinkUrlColumn = async () => {
         ALTER TABLE advertisements 
         ADD COLUMN link_url VARCHAR(500) AFTER image_url
       `);
-      console.log('link_url column added successfully');
     } else {
-      console.log('link_url column already exists');
     }
     
     process.exit(0);

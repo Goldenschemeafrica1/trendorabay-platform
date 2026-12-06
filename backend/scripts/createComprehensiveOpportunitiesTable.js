@@ -71,7 +71,6 @@ const createComprehensiveOpportunitiesTable = async () => {
     `;
 
     await pool.query(createTableQuery);
-    console.log('Comprehensive opportunities table created successfully');
 
     // Insert a sample opportunity for testing
     const insertSample = `
@@ -99,7 +98,6 @@ const createComprehensiveOpportunitiesTable = async () => {
       '2026-12-31'
     ]);
 
-    console.log('Sample opportunity inserted successfully');
 
     process.exit(0);
   } catch (error) {

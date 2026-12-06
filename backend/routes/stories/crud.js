@@ -1,9 +1,10 @@
 import express from 'express';
 import { StoryService } from '../../services/storyService.js';
+import adminAuth from '../../middleware/adminAuth.js';
 
 const router = express.Router();
 
-router.post('/', async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const story = await StoryService.createStory(req.body);
     res.status(201).json({ success: true, data: story });
@@ -12,7 +13,7 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const story = await StoryService.updateStory(req.params.id, req.body);
     
@@ -26,7 +27,7 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await StoryService.deleteStory(req.params.id);
     res.json({ success: true, message: 'Story deleted successfully' });
@@ -35,7 +36,7 @@ router.delete('/:id', async (req, res, next) => {
   }
 });
 
-router.patch('/:id/featured', async (req, res, next) => {
+router.patch('/:id/featured', adminAuth, async (req, res, next) => {
   try {
     const { featured } = req.body;
     const story = await StoryService.toggleFeatured(req.params.id, featured);

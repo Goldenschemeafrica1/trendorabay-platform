@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../config/database.js';
 import { cache } from '../middleware/cacheMiddleware.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -36,26 +37,35 @@ const getImageUrl = (url) => {
 // Get all advertisements
 router.get('/', async (req, res, next) => {
   try {
-    const { position } = req.query;
+    const { location, active } = req.query;
 
     let query = 'SELECT * FROM advertisements WHERE 1=1';
     const params = [];
 
-    if (position) {
-      query += ' AND position = ?';
-      params.push(position);
+    if (location) {
+      query += ' AND location = ?';
+      params.push(location);
     }
 
-    query += ' ORDER BY created_at DESC';
+    // Only active ads unless explicitly asking for all statuses
+    if (active !== 'all') {
+      query += ' AND active = 1';
+    } else if (active === '0' || active === 'false') {
+      query += ' AND active = 0';
+    }
+
+    // Respect campaign scheduling windows when set
+    query += ` AND (start_date IS NULL OR start_date <= NOW())
+               AND (end_date IS NULL OR end_date >= NOW())`;
+
+    query += ' ORDER BY priority ASC, rotation ASC, created_at DESC';
 
     const [rows] = await pool.query(query, params);
 
-    console.log('Raw advertisements from database:', rows);
 
     const transformed = rows.map(ad => {
       const originalImageUrl = ad.image_url;
       const transformedImageUrl = getImageUrl(ad.image_url);
-      console.log(`Ad ID ${ad.id}: Original URL: ${originalImageUrl} -> Transformed: ${transformedImageUrl}`);
 
       return {
         ...ad,
@@ -91,8 +101,8 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// Create advertisement
-router.post('/', async (req, res, next) => {
+// Create advertisement (admin only)
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const { title, image_url, link_url, position, status } = req.body;
     const [result] = await pool.query(
@@ -115,8 +125,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Update advertisement
-router.put('/:id', async (req, res, next) => {
+// Update advertisement (admin only)
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const { title, image_url, link_url, position, status } = req.body;
     await pool.query(
@@ -140,14 +150,35 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-// Delete advertisement
-router.delete('/:id', async (req, res, next) => {
+// Delete advertisement (admin only)
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM advertisements WHERE id = ?',
       [req.params.id]
     );
     res.json({ success: true, message: 'Advertisement deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Track ad events (impression / click)
+router.post('/:id/track', async (req, res, next) => {
+  try {
+    const { type } = req.body || {};
+    const column = type === 'click' ? 'clicks' : type === 'impression' ? 'impressions' : null;
+
+    if (!column) {
+      return res.status(400).json({ success: false, error: 'type must be "impression" or "click"' });
+    }
+
+    await pool.query(
+      `UPDATE advertisements SET ${column} = ${column} + 1 WHERE id = ?`,
+      [req.params.id]
+    );
+
+    res.json({ success: true });
   } catch (error) {
     next(error);
   }

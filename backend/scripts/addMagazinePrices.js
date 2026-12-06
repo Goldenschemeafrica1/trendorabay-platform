@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 const addPriceColumns = async () => {
   try {
-    console.log('Adding price columns to magazines table...');
     
     // Add price columns
     await pool.query(`
@@ -13,7 +12,6 @@ const addPriceColumns = async () => {
       ADD COLUMN IF NOT EXISTS subscription_price DECIMAL(10, 2) DEFAULT 99.99
     `);
     
-    console.log('Price columns added successfully!');
     
     // Update existing magazines with default prices
     await pool.query(`
@@ -28,13 +26,11 @@ const addPriceColumns = async () => {
          OR subscription_price IS NULL
     `);
     
-    console.log('Existing magazines updated with default prices!');
     
     // Verify the columns were added
     const [columns] = await pool.query(`
       SHOW COLUMNS FROM magazines LIKE '%price%'
     `);
-    console.log('Price columns in database:', columns.map(col => col.Field));
     
     process.exit(0);
   } catch (error) {

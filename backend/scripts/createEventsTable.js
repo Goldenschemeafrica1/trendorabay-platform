@@ -4,7 +4,6 @@ const createEventsTable = async () => {
   try {
     // Drop existing table if it exists
     await pool.query('DROP TABLE IF EXISTS events');
-    console.log('Dropped existing events table');
 
     // Create events table with correct schema
     await pool.query(`
@@ -26,7 +25,6 @@ const createEventsTable = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
-    console.log('Events table created successfully');
 
     // Insert sample events
     await pool.query(`
@@ -35,7 +33,6 @@ const createEventsTable = async () => {
       ('Fashion Week Africa', 'Celebrating African fashion designers and showcasing the latest trends from across the continent.', '2024-03-22', '2:00 PM - 8:00 PM', 'Lagos, Nigeria', 'In-Person', 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&auto=format&fit=crop', 'Fashion', 300, '$25', 0),
       ('Wellness & Mindfulness Workshop', 'A virtual workshop focusing on mental health, traditional African healing practices, and modern wellness techniques.', '2024-03-28', '10:00 AM - 1:00 PM', 'Online', 'Virtual', 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&auto=format&fit=crop', 'Wellness', 150, 'Free', 0)
     `);
-    console.log('Sample events inserted successfully');
 
     process.exit(0);
   } catch (error) {

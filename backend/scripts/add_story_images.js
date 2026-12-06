@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 async function addStoryImages() {
   try {
-    console.log('Adding additional images to story...');
     
     // Update the story with additional image URLs
     const storyId = 75; // The story ID from the debug output
@@ -19,7 +18,6 @@ async function addStoryImages() {
       ]
     );
     
-    console.log('Successfully added additional images to story ID:', storyId);
     process.exit(0);
   } catch (error) {
     console.error('Failed to add images:', error);

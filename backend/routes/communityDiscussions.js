@@ -4,6 +4,29 @@ import auth from '../middleware/auth.js';
 
 const router = express.Router();
 
+// Get latest discussions across all communities
+router.get('/', async (req, res, next) => {
+  try {
+    const { limit = 10 } = req.query;
+    const [rows] = await pool.query(
+      `SELECT cd.*, u.username, u.first_name, u.last_name, u.profile_image,
+       c.name AS community_name,
+       (SELECT COUNT(*) FROM community_discussion_replies WHERE discussion_id = cd.id) as replies_count
+       FROM community_discussions cd
+       INNER JOIN users u ON cd.user_id = u.id
+       LEFT JOIN communities c ON cd.community_id = c.id
+       WHERE cd.status = 'active'
+       ORDER BY cd.created_at DESC
+       LIMIT ?`,
+      [parseInt(limit)]
+    );
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    console.error('Error fetching discussions:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Get discussions for a community
 router.get('/community/:communityId', async (req, res, next) => {
   try {
@@ -16,7 +39,7 @@ router.get('/community/:communityId', async (req, res, next) => {
        (SELECT COUNT(*) FROM community_discussion_replies WHERE discussion_id = cd.id) as replies_count
        FROM community_discussions cd
        INNER JOIN users u ON cd.user_id = u.id
-       WHERE cd.community_id = ? AND cd.status = 'active'
+       WHERE cd.community_id = ?
        ORDER BY cd.created_at DESC
        LIMIT ? OFFSET ?`,
       [communityId, parseInt(limit), offset]
@@ -167,14 +190,16 @@ router.delete('/:id', auth, async (req, res, next) => {
   }
 });
 
-// Update a discussion
-router.put('/:id', async (req, res, next) => {
+// Update a discussion (owner or admin)
+router.put('/:id', auth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { title, content, user_id } = req.body;
+    const { title, content } = req.body;
+    const user_id = req.userId;
+    const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
 
-    if (!user_id || !title || !content) {
-      return res.status(400).json({ success: false, error: 'User ID, title and content required' });
+    if (!title || !content) {
+      return res.status(400).json({ success: false, error: 'Title and content required' });
     }
 
     // Check if user owns the discussion
@@ -183,7 +208,7 @@ router.put('/:id', async (req, res, next) => {
       [id, user_id]
     );
 
-    if (discussion.length === 0) {
+    if (discussion.length === 0 && !isAdmin) {
       return res.status(403).json({ success: false, error: 'You can only edit your own discussions' });
     }
 

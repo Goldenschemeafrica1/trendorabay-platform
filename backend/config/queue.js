@@ -9,7 +9,6 @@ jobQueue.on('error', (err) => {
 });
 
 jobQueue.on('completed', (job, result) => {
-  console.log(`Job ${job.id} completed`, result);
 });
 
 jobQueue.on('failed', (job, err) => {

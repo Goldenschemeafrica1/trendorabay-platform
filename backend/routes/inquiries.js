@@ -1,10 +1,11 @@
 import express from 'express';
 import pool from '../config/database.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
-// Get all inquiries
-router.get('/', async (req, res, next) => {
+// Get all inquiries (admin only — contains contact PII)
+router.get('/', adminAuth, async (req, res, next) => {
   try {
     const { status, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
@@ -27,8 +28,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Get inquiry by ID
-router.get('/:id', async (req, res, next) => {
+// Get inquiry by ID (admin only)
+router.get('/:id', adminAuth, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
       'SELECT * FROM advertisement_inquiries WHERE id = ?',
@@ -46,7 +47,6 @@ router.get('/:id', async (req, res, next) => {
 // Create inquiry
 router.post('/', async (req, res, next) => {
   try {
-    console.log('Received inquiry submission');
     const { name, company, email, phone, budget, campaignType, message } = req.body;
 
     // Validate required fields
@@ -57,13 +57,11 @@ router.post('/', async (req, res, next) => {
       });
     }
 
-    console.log('Attempting to insert inquiry into database');
     const [result] = await pool.query(
       `INSERT INTO advertisement_inquiries (contact_name, contact_email, contact_phone, company_name, budget_range, preferred_duration, message)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [name, email, phone, company, budget, campaignType, message]
     );
-    console.log('Inquiry inserted successfully');
 
     const [newInquiry] = await pool.query(
       'SELECT * FROM advertisement_inquiries WHERE id = ?',
@@ -85,8 +83,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Update inquiry status
-router.patch('/:id/status', async (req, res, next) => {
+// Update inquiry status (admin only)
+router.patch('/:id/status', adminAuth, async (req, res, next) => {
   try {
     const { status } = req.body;
     await pool.query(
@@ -103,8 +101,8 @@ router.patch('/:id/status', async (req, res, next) => {
   }
 });
 
-// Delete inquiry
-router.delete('/:id', async (req, res, next) => {
+// Delete inquiry (admin only)
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM advertisement_inquiries WHERE id = ?',

@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 async function updateAllStories4thImage() {
   try {
-    console.log('Updating all stories to have 4 images...');
     
     // Get all stories that have a featured_image_url but missing the 4th image
     const [stories] = await pool.query(

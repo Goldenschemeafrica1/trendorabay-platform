@@ -1,4 +1,6 @@
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { setupMiddleware } from './config/middleware.js';
 import { setupRoutes } from './config/routes.js';
 import { setupStaticFiles, configureMulter } from './config/staticFiles.js';
@@ -24,7 +26,6 @@ app.set('upload', upload);
 app.use((req, res, next) => {
   const timestamp = new Date().toISOString();
   const ip = req.ip || req.connection.remoteAddress;
-  console.log(`${timestamp} - ${ip} - ${req.method} ${req.path}`);
   
   if (req.path.includes('..') || req.path.includes('%2e%2e')) {
     console.warn(`⚠️  Suspicious path traversal attempt from ${ip}: ${req.path}`);
@@ -48,7 +49,10 @@ app.use(ensureCorsHeaders);
 // Error handler
 app.use(errorHandler);
 
-// Start server
-startServer(app, PORT);
+// Start server only when run directly, not when imported (e.g. by tests)
+const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+  startServer(app, PORT);
+}
 
 export default app;

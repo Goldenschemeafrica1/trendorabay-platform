@@ -4,7 +4,7 @@ import { FaShoppingCart, FaHeart, FaShare, FaStar, FaTruck, FaShieldAlt, FaUndo 
 import Button from '../Button';
 import './ProductDetails.css';
 
-const ProductDetails = ({ product }) => {
+const ProductDetails = ({ product, onAddToCart }) => {
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -19,7 +19,9 @@ const ProductDetails = ({ product }) => {
   }
 
   const handleAddToCart = () => {
-    // Add to cart logic
+    if (onAddToCart) {
+      onAddToCart(selectedSize, selectedColor, quantity);
+    }
   };
 
   const handleAddToWishlist = () => {

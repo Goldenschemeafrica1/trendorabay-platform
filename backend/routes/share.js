@@ -1,5 +1,7 @@
 import express from 'express';
 import { StoryService } from '../services/storyService.js';
+import { getPublicListingBySlugOrId } from '../services/listingService.js';
+import pool from '../config/database.js';
 
 const router = express.Router();
 
@@ -98,6 +100,144 @@ router.get('/story/:slug', async (req, res, next) => {
         description: escapeHtml(buildDescription(story.content) || 'Read this story on Trendorabay'),
         image: escapeHtml(image),
         url: escapeHtml(storyUrl)
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Serves crawler-friendly Open Graph HTML for shared magazine links.
+router.get('/magazine/:slug', async (req, res, next) => {
+  const redirectTarget = `${FRONTEND_URL}/magazines/${encodeURIComponent(req.params.slug)}`;
+
+  if (!BOT_UA.test(req.get('user-agent') || '')) {
+    return res.redirect(302, redirectTarget);
+  }
+
+  try {
+    const [rows] = await pool.query(
+      'SELECT slug, title, description, cover_image_url, published_date, publish_date FROM magazines WHERE slug = ?',
+      [req.params.slug]
+    );
+    const magazine = rows[0];
+
+    if (!magazine) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      return res.send(
+        renderPage({
+          target: redirectTarget,
+          title: 'Trendorabay Magazine',
+          description: 'Digital Magazine, Stories, Podcasts & Culture',
+          image: `${FRONTEND_URL}/logo.jpeg`,
+          url: redirectTarget
+        })
+      );
+    }
+
+    const magazineUrl = `${FRONTEND_URL}/magazines/${magazine.slug}`;
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(
+      renderPage({
+        target: magazineUrl,
+        title: escapeHtml(`${magazine.title} | Trendorabay Magazine`),
+        description: escapeHtml(buildDescription(magazine.description) || 'Read this magazine on Trendorabay'),
+        image: escapeHtml(toAbsoluteUrl(magazine.cover_image_url) || `${FRONTEND_URL}/logo.jpeg`),
+        url: escapeHtml(magazineUrl)
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Serves crawler-friendly Open Graph HTML for shared seller-listing links.
+router.get('/product/:slug', async (req, res, next) => {
+  const fallbackSlug = encodeURIComponent(req.params.slug);
+  const fallbackTarget = `${FRONTEND_URL}/product/${fallbackSlug}`;
+
+  if (!BOT_UA.test(req.get('user-agent') || '')) {
+    return res.redirect(302, fallbackTarget);
+  }
+
+  try {
+    const listing = await getPublicListingBySlugOrId(req.params.slug);
+
+    if (!listing) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      return res.send(
+        renderPage({
+          target: fallbackTarget,
+          title: 'Product | Trendorabay',
+          description: 'Shop products and services on Trendorabay',
+          image: `${FRONTEND_URL}/logo.jpeg`,
+          url: fallbackTarget
+        })
+      );
+    }
+
+    const productUrl = `${FRONTEND_URL}/product/${listing.slug}`;
+    const price = listing.sale_price ?? listing.price;
+    const priceLabel = price != null ? ` — KES ${Number(price).toLocaleString()}` : '';
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(
+      renderPage({
+        target: productUrl,
+        title: escapeHtml(`${listing.title}${priceLabel} | Trendorabay`),
+        description: escapeHtml(
+          buildDescription(listing.description) ||
+          `${listing.title}${priceLabel} — shop on Trendorabay`
+        ),
+        image: escapeHtml(toAbsoluteUrl(listing.image_url) || `${FRONTEND_URL}/logo.jpeg`),
+        url: escapeHtml(productUrl)
+      })
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Serves crawler-friendly Open Graph HTML for shared official-merch links.
+router.get('/merch/:id', async (req, res, next) => {
+  const fallbackTarget = `${FRONTEND_URL}/merch/${encodeURIComponent(req.params.id)}`;
+
+  if (!BOT_UA.test(req.get('user-agent') || '')) {
+    return res.redirect(302, fallbackTarget);
+  }
+
+  try {
+    const [rows] = await pool.query(
+      "SELECT id, name, description, price, image_url, category FROM products WHERE id = ? AND (status IS NULL OR status = 'active')",
+      [req.params.id]
+    );
+    const product = rows[0];
+
+    if (!product) {
+      res.setHeader('Cache-Control', 'public, max-age=60');
+      return res.send(
+        renderPage({
+          target: fallbackTarget,
+          title: 'Product | Trendorabay',
+          description: 'Shop official Trendorabay merchandise',
+          image: `${FRONTEND_URL}/logo.jpeg`,
+          url: fallbackTarget
+        })
+      );
+    }
+
+    const productUrl = `${FRONTEND_URL}/merch/${product.id}`;
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.send(
+      renderPage({
+        target: productUrl,
+        title: escapeHtml(`${product.name} | Trendorabay`),
+        description: escapeHtml(
+          buildDescription(product.description) ||
+          `${product.name} — official Trendorabay merchandise`
+        ),
+        image: escapeHtml(toAbsoluteUrl(product.image_url) || `${FRONTEND_URL}/logo.jpeg`),
+        url: escapeHtml(productUrl)
       })
     );
   } catch (error) {

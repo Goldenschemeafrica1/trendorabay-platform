@@ -22,7 +22,6 @@ const createPitchesTable = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
-    console.log('Pitch submissions table created successfully');
 
     process.exit(0);
   } catch (error) {

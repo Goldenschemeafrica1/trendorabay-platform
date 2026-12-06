@@ -1,6 +1,6 @@
 # Code Organization Guide
 
-This document describes the code organization patterns used in the Trendorabay backend to make the codebase human-manageable.
+This document describes the code organization patterns used in the Trendorabay backend.
 
 ## Architecture Overview
 

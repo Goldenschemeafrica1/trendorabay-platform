@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../config/database.js';
 import { logFailedLogin, logSuccessfulLogin, logAccountLockout } from '../middleware/securityLogger.js';
+import { assignMembershipNumber } from '../utils/membershipNumber.js';
 
 export const UserService = {
   async hashPassword(password) {
@@ -56,6 +57,8 @@ export const UserService = {
       [normalizedUsername, normalizedEmail, hashedPassword, first_name || null, last_name || null, country || 'KE', phone || null]
     );
 
+    const membershipNumber = await assignMembershipNumber(result.insertId);
+
     return {
       id: result.insertId,
       username: normalizedUsername,
@@ -64,7 +67,8 @@ export const UserService = {
       last_name: last_name || null,
       country: country || 'KE',
       phone: phone || null,
-      profile_image: null
+      profile_image: null,
+      membership_number: membershipNumber
     };
   },
 

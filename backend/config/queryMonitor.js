@@ -7,6 +7,7 @@ class QueryMonitor {
     this.queryStats = new Map();
     this.slowQueries = [];
     this.maxSlowQueries = 100;
+    this.maxTrackedQueries = 500;
   }
 
   // Track query execution
@@ -16,6 +17,10 @@ class QueryMonitor {
 
     // Update stats
     if (!this.queryStats.has(normalizedSql)) {
+      // Evict oldest entry when at capacity to bound memory usage
+      if (this.queryStats.size >= this.maxTrackedQueries) {
+        this.queryStats.delete(this.queryStats.keys().next().value);
+      }
       this.queryStats.set(normalizedSql, {
         count: 0,
         totalDuration: 0,

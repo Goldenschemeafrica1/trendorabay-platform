@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 async function updateStoriesDisplaySection() {
   try {
-    console.log('Updating stories display_section...');
 
     // Get all stories without display_section or with null
     const [stories] = await pool.query(

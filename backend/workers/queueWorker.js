@@ -42,7 +42,6 @@ jobQueue.process('heavy-processing', async (job) => {
 
 export const startQueueWorker = () => {
   try {
-    console.log('Queue workers started for: email, image-processing, heavy-processing');
   } catch (error) {
     console.error('Failed to start queue workers:', error.message);
     // Don't crash the server if queue workers fail

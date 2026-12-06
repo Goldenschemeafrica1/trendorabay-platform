@@ -4,10 +4,8 @@ const createCommunitiesTable = async () => {
   try {
     // Drop existing tables if they exist
     await pool.query('DROP TABLE IF EXISTS community_members');
-    console.log('Dropped existing community_members table');
 
     await pool.query('DROP TABLE IF EXISTS communities');
-    console.log('Dropped existing communities table');
 
     // Create communities table
     await pool.query(`
@@ -47,7 +45,6 @@ const createCommunitiesTable = async () => {
         INDEX idx_community_type (community_type)
       )
     `);
-    console.log('Communities table created successfully');
 
     // Create community_members table
     await pool.query(`
@@ -82,7 +79,6 @@ const createCommunitiesTable = async () => {
         INDEX idx_status (status)
       )
     `);
-    console.log('Community_members table created successfully');
 
     // Insert sample communities
     await pool.query(`
@@ -113,7 +109,6 @@ const createCommunitiesTable = async () => {
       ('Comics', 'comics', 'Comics, graphic storytelling, illustrators, characters and African visual narratives.', 'Comics, graphic storytelling', 'Culture', '📚', 'https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?w=800&q=80', 'open', 'active', 1820, 0),
       ('Home', 'home', 'Home design, living spaces, practical ideas, interiors and the culture of where we live.', 'Home design, interiors, living spaces', 'Lifestyle', '🏡', 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80', 'open', 'active', 2410, 0)
     `);
-    console.log('Sample communities inserted successfully');
 
     process.exit(0);
   } catch (error) {

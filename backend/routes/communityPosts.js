@@ -1,13 +1,51 @@
 import express from 'express';
+import multer from 'multer';
+import path from 'path';
 import pool from '../config/database.js';
+import auth from '../middleware/auth.js';
+import { uploadToCMS } from '../utils/uploadToCMS.js';
 
 const router = express.Router();
+
+const mediaUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 200 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^(image|video|audio)\//.test(file.mimetype)) return cb(null, true);
+    cb(new Error('Only image, video or audio files are allowed'));
+  }
+});
+
+const uploadMedia = (req, res, next) => {
+  mediaUpload.single('media')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ success: false, error: 'File too large — maximum size is 200MB' });
+    }
+    return res.status(400).json({ success: false, error: err.message || 'Upload failed' });
+  });
+};
+
+// Upload post media (image/video/audio), returns the hosted URL
+router.post('/upload', auth, uploadMedia, async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'No media file provided' });
+    }
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const filename = 'post-' + uniqueSuffix + path.extname(req.file.originalname);
+    const url = await uploadToCMS(req.file, filename, 'community-posts');
+    res.json({ success: true, data: { url } });
+  } catch (error) {
+    next(error);
+  }
+});
 
 // Get posts for a community
 router.get('/community/:communityId', async (req, res, next) => {
   try {
     const { communityId } = req.params;
-    const { page = 1, limit = 20 } = req.query;
+    const { page = 1, limit = 20, user_id } = req.query;
     const offset = (page - 1) * limit;
 
     const [rows] = await pool.query(
@@ -19,6 +57,18 @@ router.get('/community/:communityId', async (req, res, next) => {
        LIMIT ? OFFSET ?`,
       [communityId, parseInt(limit), offset]
     );
+
+    // Which posts this user already liked
+    let likedIds = new Set();
+    if (user_id) {
+      const [liked] = await pool.query(
+        `SELECT cpl.post_id FROM community_post_likes cpl
+         INNER JOIN community_posts cp ON cpl.post_id = cp.id
+         WHERE cpl.user_id = ? AND cp.community_id = ?`,
+        [user_id, communityId]
+      );
+      likedIds = new Set(liked.map(l => l.post_id));
+    }
 
     // Add likes and comments counts to each post
     const postsWithCounts = await Promise.all(rows.map(async (post) => {
@@ -33,7 +83,8 @@ router.get('/community/:communityId', async (req, res, next) => {
       return {
         ...post,
         likes_count: likes[0].count,
-        comments_count: comments[0].count
+        comments_count: comments[0].count,
+        liked: likedIds.has(post.id)
       };
     }));
 
@@ -80,11 +131,12 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Create a new post
-router.post('/', async (req, res, next) => {
+router.post('/', auth, async (req, res, next) => {
   try {
-    const { community_id, user_id, content, image_url, poll_data } = req.body;
+    const { community_id, content, image_url, poll_data } = req.body;
+    const user_id = req.userId;
 
-    if (!community_id || !user_id) {
+    if (!community_id) {
       return res.status(400).json({ success: false, error: 'Missing required fields' });
     }
 
@@ -123,14 +175,10 @@ router.post('/', async (req, res, next) => {
 });
 
 // Toggle like on a post
-router.post('/:id/like', async (req, res, next) => {
+router.post('/:id/like', auth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID required' });
-    }
+    const user_id = req.userId;
 
     // Check if already liked
     const [existing] = await pool.query(
@@ -167,13 +215,14 @@ router.post('/:id/like', async (req, res, next) => {
 });
 
 // Add comment to a post
-router.post('/:id/comments', async (req, res, next) => {
+router.post('/:id/comments', auth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { user_id, content } = req.body;
+    const { content } = req.body;
+    const user_id = req.userId;
 
-    if (!user_id || !content) {
-      return res.status(400).json({ success: false, error: 'User ID and content required' });
+    if (!content) {
+      return res.status(400).json({ success: false, error: 'Content required' });
     }
 
     const [result] = await pool.query(
@@ -201,15 +250,12 @@ router.post('/:id/comments', async (req, res, next) => {
   }
 });
 
-// Delete a post
-router.delete('/:id', async (req, res, next) => {
+// Delete a post (owner or admin)
+router.delete('/:id', auth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID required' });
-    }
+    const user_id = req.userId;
+    const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
 
     // Check if user owns the post
     const [post] = await pool.query(
@@ -217,7 +263,7 @@ router.delete('/:id', async (req, res, next) => {
       [id, user_id]
     );
 
-    if (post.length === 0) {
+    if (post.length === 0 && !isAdmin) {
       return res.status(403).json({ success: false, error: 'You can only delete your own posts' });
     }
 
@@ -228,14 +274,16 @@ router.delete('/:id', async (req, res, next) => {
   }
 });
 
-// Update a post
-router.put('/:id', async (req, res, next) => {
+// Update a post (owner or admin)
+router.put('/:id', auth, async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { user_id, content } = req.body;
+    const { content } = req.body;
+    const user_id = req.userId;
+    const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
 
-    if (!user_id || !content) {
-      return res.status(400).json({ success: false, error: 'User ID and content required' });
+    if (!content) {
+      return res.status(400).json({ success: false, error: 'Content required' });
     }
 
     // Check if user owns the post
@@ -244,7 +292,7 @@ router.put('/:id', async (req, res, next) => {
       [id, user_id]
     );
 
-    if (post.length === 0) {
+    if (post.length === 0 && !isAdmin) {
       return res.status(403).json({ success: false, error: 'You can only edit your own posts' });
     }
 
@@ -262,6 +310,44 @@ router.put('/:id', async (req, res, next) => {
     );
 
     res.json({ success: true, data: updatedPost[0] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Vote on a post poll
+router.post('/:id/poll-vote', auth, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { option_index } = req.body;
+    const user_id = req.userId;
+
+    if (option_index === undefined) {
+      return res.status(400).json({ success: false, error: 'Option index required' });
+    }
+
+    const [posts] = await pool.query('SELECT poll_data FROM community_posts WHERE id = ?', [id]);
+    if (posts.length === 0 || !posts[0].poll_data) {
+      return res.status(404).json({ success: false, error: 'Poll not found' });
+    }
+
+    let pollData = posts[0].poll_data;
+    if (typeof pollData === 'string') pollData = JSON.parse(pollData);
+
+    const voters = pollData.voters || [];
+    if (voters.includes(user_id)) {
+      return res.json({ success: true, data: pollData, alreadyVoted: true });
+    }
+
+    if (!pollData.options[option_index]) {
+      return res.status(400).json({ success: false, error: 'Invalid option' });
+    }
+
+    pollData.options[option_index].votes = (pollData.options[option_index].votes || 0) + 1;
+    pollData.voters = [...voters, user_id];
+
+    await pool.query('UPDATE community_posts SET poll_data = ? WHERE id = ?', [JSON.stringify(pollData), id]);
+    res.json({ success: true, data: pollData });
   } catch (error) {
     next(error);
   }

@@ -614,7 +614,7 @@ img {
 }
 
 /* ---------- SUCCESS MODAL ---------- */
-.modal {
+.checkout-page .modal {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, .6);
@@ -627,7 +627,7 @@ img {
   z-index: 300;
 }
 
-.modal.open {
+.checkout-page .modal.open {
   display: flex;
   animation: fade .25s ease;
 }
@@ -637,7 +637,7 @@ img {
   to { opacity: 1; }
 }
 
-.modal-box {
+.checkout-page .modal-box {
   background: #fff;
   border-radius: 24px;
   padding: 48px 36px;
@@ -651,7 +651,7 @@ img {
   to { transform: scale(1); opacity: 1; }
 }
 
-.modal-icon {
+.checkout-page .modal-icon {
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -663,20 +663,20 @@ img {
   margin: 0 auto 24px;
 }
 
-.modal-box h2 {
+.checkout-page .modal-box h2 {
   font-size: 26px;
   letter-spacing: -.03em;
   margin: 0 0 12px;
 }
 
-.modal-box p {
+.checkout-page .modal-box p {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
   margin: 0 0 12px;
 }
 
-.modal-box .order-num {
+.checkout-page .modal-box .order-num {
   font-family: 'SF Mono', ui-monospace, Menlo, Monaco, Consolas, monospace;
   background: #f3f2ee;
   border-radius: 10px;
@@ -688,7 +688,7 @@ img {
   display: inline-block;
 }
 
-.modal-box .btn {
+.checkout-page .modal-box .btn {
   width: 100%;
   border: 0;
   background: #111;
@@ -700,7 +700,7 @@ img {
   transition: .2s;
 }
 
-.modal-box .btn:hover {
+.checkout-page .modal-box .btn:hover {
   opacity: .85;
 }
 
@@ -925,20 +925,20 @@ img {
     font-size: 12px;
   }
 
-  .modal-box {
+  .checkout-page .modal-box {
     padding: 36px 24px;
     border-radius: 20px;
   }
 
-  .modal-box h2 {
+  .checkout-page .modal-box h2 {
     font-size: 22px;
   }
 
-  .modal-box p {
+  .checkout-page .modal-box p {
     font-size: 13px;
   }
 
-  .modal-icon {
+  .checkout-page .modal-icon {
     width: 64px;
     height: 64px;
     font-size: 28px;

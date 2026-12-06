@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/database.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -54,7 +55,7 @@ router.get('/:id/podcasts', async (req, res, next) => {
 });
 
 // Create host
-router.post('/', async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const { name, bio, photo_url, twitter, instagram, linkedin, status } = req.body;
     const [result] = await pool.query(
@@ -73,7 +74,7 @@ router.post('/', async (req, res, next) => {
 });
 
 // Update host
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const { name, bio, photo_url, twitter, instagram, linkedin, status } = req.body;
     await pool.query(
@@ -93,7 +94,7 @@ router.put('/:id', async (req, res, next) => {
 });
 
 // Delete host
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query('DELETE FROM podcast_hosts WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Host deleted successfully' });

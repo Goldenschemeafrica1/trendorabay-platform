@@ -33,7 +33,6 @@ const teamMembers = [
 
 async function insertTeamMembers() {
   try {
-    console.log('Inserting team members...');
 
     for (const member of teamMembers) {
       const [result] = await pool.query(

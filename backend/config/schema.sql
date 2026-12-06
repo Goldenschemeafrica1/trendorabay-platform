@@ -12,7 +12,20 @@ CREATE TABLE IF NOT EXISTS users (
   last_name VARCHAR(100),
   country VARCHAR(10) DEFAULT 'KE',
   phone VARCHAR(30),
+  website VARCHAR(500),
   profile_image TEXT,
+  cover_image LONGTEXT,
+  city VARCHAR(255),
+  instagram VARCHAR(500),
+  twitter VARCHAR(500),
+  linkedin VARCHAR(500),
+  facebook VARCHAR(500),
+  privacy_settings JSON,
+  capabilities JSON,
+  membership_number VARCHAR(20),
+  membership_status VARCHAR(20) DEFAULT 'active',
+  bio TEXT,
+  location VARCHAR(255),
   role ENUM('user', 'admin') DEFAULT 'user',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -323,16 +336,29 @@ CREATE TABLE IF NOT EXISTS advertisement_inquiries (
 -- Pitch submissions table
 CREATE TABLE IF NOT EXISTS pitch_submissions (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  title VARCHAR(255) NOT NULL,
-  pitch_content TEXT NOT NULL,
-  author_name VARCHAR(255) NOT NULL,
-  author_email VARCHAR(255) NOT NULL,
-  category VARCHAR(100),
-  status ENUM('pending', 'reviewed', 'accepted', 'rejected') DEFAULT 'pending',
+  user_id INT NULL,
+  full_name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50),
+  topic VARCHAR(255),
+  pitch_title VARCHAR(500) NOT NULL,
+  pitch_description TEXT,
+  author_bio TEXT,
+  social_media JSON,
+  topics_of_interest JSON,
+  previous_publications TEXT,
+  experience TEXT,
+  article_attachment VARCHAR(500),
+  word_count VARCHAR(50),
+  timeline VARCHAR(100),
+  editor_feedback TEXT,
+  status ENUM('draft', 'pending', 'in-review', 'reviewed', 'accepted', 'rejected', 'published') DEFAULT 'pending',
+  submitted_at TIMESTAMP NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id),
   INDEX idx_status (status),
-  INDEX idx_email (author_email),
+  INDEX idx_email (email),
   INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -383,4 +409,120 @@ CREATE TABLE IF NOT EXISTS partners (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- User listings table (dashboard marketplace)
+CREATE TABLE IF NOT EXISTS listings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT,
+  listing_type ENUM('product', 'service') DEFAULT 'product',
+  category VARCHAR(100),
+  location VARCHAR(255),
+  price DECIMAL(12, 2) DEFAULT 0.00,
+  sale_price DECIMAL(12, 2) NULL,
+  currency VARCHAR(10) DEFAULT 'KES',
+  image_url LONGTEXT,
+  status ENUM('draft', 'published', 'promoted', 'archived') DEFAULT 'draft',
+  views INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_user (user_id),
+  INDEX idx_status (status),
+  INDEX idx_type (listing_type),
+  INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Listing inquiries table (buyer inquiries on listings)
+CREATE TABLE IF NOT EXISTS listing_inquiries (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  listing_id INT NOT NULL,
+  owner_id INT NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(50),
+  message TEXT,
+  status ENUM('new', 'read', 'replied', 'closed') DEFAULT 'new',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+  FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_listing (listing_id),
+  INDEX idx_owner (owner_id),
+  INDEX idx_status (status),
+  INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Listing orders table (sales of user listings)
+CREATE TABLE IF NOT EXISTS listing_orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  listing_id INT NOT NULL,
+  seller_id INT NOT NULL,
+  buyer_id INT NULL,
+  buyer_email VARCHAR(255),
+  amount DECIMAL(12, 2) NOT NULL,
+  currency VARCHAR(10) DEFAULT 'KES',
+  status ENUM('pending', 'paid', 'cancelled', 'refunded') DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (listing_id) REFERENCES listings(id) ON DELETE CASCADE,
+  FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (buyer_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_listing (listing_id),
+  INDEX idx_seller (seller_id),
+  INDEX idx_buyer (buyer_id),
+  INDEX idx_status (status),
+  INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Profile views tracking table
+CREATE TABLE IF NOT EXISTS profile_views (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  viewer_id INT NULL,
+  viewer_ip VARCHAR(45),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (viewer_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_user (user_id),
+  INDEX idx_viewer (viewer_id),
+  INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- User stores table (one store per user)
+CREATE TABLE IF NOT EXISTS stores (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  name VARCHAR(255) NOT NULL,
+  slug VARCHAR(255) UNIQUE,
+  seller_type ENUM('creator', 'business') DEFAULT 'creator',
+  category VARCHAR(100),
+  description TEXT,
+  email VARCHAR(255),
+  phone VARCHAR(50),
+  website VARCHAR(500),
+  social_media VARCHAR(500),
+  logo_url LONGTEXT,
+  status ENUM('pending', 'active', 'suspended') DEFAULT 'active',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_slug (slug),
+  INDEX idx_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- User activity feed table
+CREATE TABLE IF NOT EXISTS user_activity (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  activity_type VARCHAR(50) NOT NULL,
+  activity_text TEXT,
+  related_id BIGINT UNSIGNED,
+  related_type VARCHAR(50),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_user (user_id),
+  INDEX idx_type (activity_type),
+  INDEX idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

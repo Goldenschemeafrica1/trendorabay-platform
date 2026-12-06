@@ -29,7 +29,6 @@ const createOpportunitiesTable = async () => {
     `;
 
     await pool.query(createTableQuery);
-    console.log('Opportunities table created successfully');
 
     // Insert some sample data
     const insertSampleData = `
@@ -40,7 +39,6 @@ const createOpportunitiesTable = async () => {
     `;
 
     await pool.query(insertSampleData);
-    console.log('Sample opportunities data inserted successfully');
 
     process.exit(0);
   } catch (error) {

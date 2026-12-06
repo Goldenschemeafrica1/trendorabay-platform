@@ -13,9 +13,7 @@ const addPositionColumn = async () => {
         ALTER TABLE advertisements 
         ADD COLUMN position ENUM('horizontal', 'vertical', 'banner') DEFAULT 'horizontal' AFTER link_url
       `);
-      console.log('position column added successfully');
     } else {
-      console.log('position column already exists');
     }
     
     process.exit(0);

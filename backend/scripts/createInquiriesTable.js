@@ -21,7 +21,6 @@ const createInquiriesTable = async () => {
         INDEX idx_created_at (created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
-    console.log('Advertisement inquiries table created successfully');
 
     process.exit(0);
   } catch (error) {

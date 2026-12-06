@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import MagazineDetails from '../../components/magazines/MagazineDetails';
 import magazineService from '../../services/magazineService';
+import useSEO, { absoluteUrl, toPlainText } from '../../hooks/useSEO';
 
 const MagazineDetailPage = () => {
   const { slug } = useParams();
@@ -9,16 +10,44 @@ const MagazineDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const seoImage = useMemo(() => absoluteUrl(magazine?.coverImage || magazine?.cover_image_url), [magazine]);
+  const seoJsonLd = useMemo(() => {
+    if (!magazine) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: magazine.title,
+      description: toPlainText(magazine.fullDescription || magazine.description, 160),
+      image: seoImage ? [seoImage] : undefined,
+      datePublished: magazine.published || magazine.published_date || magazine.publish_date || undefined,
+      author: magazine.editor ? { '@type': 'Person', name: magazine.editor } : undefined,
+      publisher: {
+        '@type': 'Organization',
+        name: 'Trendorabay',
+        url: 'https://www.trendorabay.com',
+        logo: { '@type': 'ImageObject', url: 'https://www.trendorabay.com/logo.jpeg' },
+      },
+      mainEntityOfPage: `https://www.trendorabay.com/magazines/${magazine.slug || slug}`,
+    };
+  }, [magazine, seoImage, slug]);
+
+  useSEO({
+    title: magazine?.title ? `${magazine.title} | Trendorabay` : 'Magazine | Trendorabay',
+    description: magazine ? toPlainText(magazine.fullDescription || magazine.description) : undefined,
+    path: `/magazines/${magazine?.slug || slug}`,
+    image: seoImage,
+    type: 'article',
+    jsonLd: seoJsonLd,
+  });
+
   useEffect(() => {
     const fetchMagazine = async () => {
       try {
         if (import.meta.env.DEV) {
-          console.log('Fetching magazine with slug:', slug);
         }
         setLoading(true);
         const data = await magazineService.getMagazineBySlug(slug);
         if (import.meta.env.DEV) {
-          console.log('Magazine data received:', data);
         }
         setMagazine(data);
       } catch (err) {
@@ -35,7 +64,6 @@ const MagazineDetailPage = () => {
       fetchMagazine();
     } else {
       if (import.meta.env.DEV) {
-        console.log('Invalid slug:', slug);
       }
       setLoading(false);
       setError('Invalid magazine slug');

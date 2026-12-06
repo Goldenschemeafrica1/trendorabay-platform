@@ -1509,3 +1509,35 @@ body.dark-mode .skeleton-icon {
   background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
   background-size: 200% 100%;
 }
+.magazine-details-page .cover-img{border-radius:4px}
+.magazine-details-page .btn{border-radius:4px}
+.magazine-details-page .print-edition{border-radius:4px}
+.magazine-details-page .btn-print{border-radius:4px}
+.magazine-details-page .btn-print-outline{border-radius:4px}
+.magazine-details-page .feature-card{border-radius:4px}
+.magazine-details-page .contributor-card{border-radius:4px}
+.magazine-details-page .preview-card{border-radius:4px}
+.magazine-details-page .issue-nav-card{border-radius:4px}
+.magazine-details-page .cta-banner{border-radius:4px}
+.magazine-details-page .white-btn{border-radius:4px}
+.magazine-details-page .skeleton-image{border-radius:4px}
+.magazine-details-page .skeleton-button{border-radius:4px}
+@media(max-width:768px){.magazine-details-page .feature-card{border-radius:4px}.magazine-details-page .contributor-card{border-radius:4px}.magazine-details-page .preview-card{border-radius:4px}.magazine-details-page .print-edition{border-radius:4px}.magazine-details-page .cta-banner{border-radius:4px}}
+.magazine-details-page .print-edition{padding:24px 30px;gap:36px;margin:24px 0}
+.magazine-details-page .print-img{max-width:200px}
+.magazine-details-page .print-img{max-width:220px}
+@media(max-width:768px){.magazine-details-page .print-img{max-width:180px}}
+.magazine-details-page .print-eyebrow{margin-bottom:10px}
+.magazine-details-page .print-text h2{font-size:clamp(19px,2vw,26px);margin-bottom:10px}
+.magazine-details-page .print-text p{font-size:12.5px;line-height:1.6;margin-bottom:12px;max-width:480px}
+.magazine-details-page .print-specs{gap:6px;margin-bottom:14px}
+.magazine-details-page .print-specs div{font-size:11px}
+.magazine-details-page .print-price-row{margin-bottom:14px}
+.magazine-details-page .print-price{font-size:24px}
+.magazine-details-page .print-price-note{font-size:11px}
+.magazine-details-page .btn-print,.magazine-details-page .btn-print-outline{padding:9px 16px;font-size:11.5px}
+.magazine-details-page .print-edition::before{content:none}
+.magazine-details-page .cta-banner{padding:24px 30px;gap:24px;margin-bottom:32px}
+.magazine-details-page .cta-banner h2{font-size:clamp(19px,2vw,26px);margin-bottom:8px}
+.magazine-details-page .cta-banner p{font-size:12px;max-width:480px}
+.magazine-details-page .cta-banner .white-btn{padding:9px 16px;font-size:12px}

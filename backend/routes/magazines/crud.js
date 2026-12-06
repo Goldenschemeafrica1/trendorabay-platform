@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../../config/database.js';
 import { cache } from '../../middleware/cacheMiddleware.js';
+import adminAuth from '../../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -58,7 +59,7 @@ const fetchContributors = async (contributorIds) => {
 };
 
 // Create magazine
-router.post('/', async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const {
       title,
@@ -151,7 +152,7 @@ router.post('/', async (req, res, next) => {
 });
 
 // Update magazine
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const {
       title,
@@ -246,7 +247,7 @@ router.put('/:id', async (req, res, next) => {
 });
 
 // Delete magazine
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM magazines WHERE id = ?',

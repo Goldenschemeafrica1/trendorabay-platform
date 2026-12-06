@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { apiRequest } from '../../services/api';
@@ -6,10 +6,70 @@ import { loginSuccess } from '../../store/slices/authSlice';
 import { toast } from 'react-toastify';
 import './AuthPage.css';
 
+// [name, dial code] — used for the country dropdown and phone prefix
+const COUNTRIES = [
+  ['Afghanistan', '+93'], ['Albania', '+355'], ['Algeria', '+213'], ['Andorra', '+376'],
+  ['Angola', '+244'], ['Antigua and Barbuda', '+1268'], ['Argentina', '+54'], ['Armenia', '+374'],
+  ['Australia', '+61'], ['Austria', '+43'], ['Azerbaijan', '+994'], ['Bahamas', '+1242'],
+  ['Bahrain', '+973'], ['Bangladesh', '+880'], ['Barbados', '+1246'], ['Belarus', '+375'],
+  ['Belgium', '+32'], ['Belize', '+501'], ['Benin', '+229'], ['Bhutan', '+975'],
+  ['Bolivia', '+591'], ['Bosnia and Herzegovina', '+387'], ['Botswana', '+267'], ['Brazil', '+55'],
+  ['Brunei', '+673'], ['Bulgaria', '+359'], ['Burkina Faso', '+226'], ['Burundi', '+257'],
+  ['Cambodia', '+855'], ['Cameroon', '+237'], ['Canada', '+1'], ['Cape Verde', '+238'],
+  ['Central African Republic', '+236'], ['Chad', '+235'], ['Chile', '+56'], ['China', '+86'],
+  ['Colombia', '+57'], ['Comoros', '+269'], ['Congo', '+242'], ['Costa Rica', '+506'],
+  ['Croatia', '+385'], ['Cuba', '+53'], ['Cyprus', '+357'], ['Czechia', '+420'],
+  ['Democratic Republic of the Congo', '+243'], ['Denmark', '+45'], ['Djibouti', '+253'],
+  ['Dominica', '+1767'], ['Dominican Republic', '+1809'], ['Ecuador', '+593'], ['Egypt', '+20'],
+  ['El Salvador', '+503'], ['Equatorial Guinea', '+240'], ['Eritrea', '+291'], ['Estonia', '+372'],
+  ['Eswatini', '+268'], ['Ethiopia', '+251'], ['Fiji', '+679'], ['Finland', '+358'],
+  ['France', '+33'], ['Gabon', '+241'], ['Gambia', '+220'], ['Georgia', '+995'],
+  ['Germany', '+49'], ['Ghana', '+233'], ['Greece', '+30'], ['Grenada', '+1473'],
+  ['Guatemala', '+502'], ['Guinea', '+224'], ['Guinea-Bissau', '+245'], ['Guyana', '+592'],
+  ['Haiti', '+509'], ['Honduras', '+504'], ['Hungary', '+36'], ['Iceland', '+354'],
+  ['India', '+91'], ['Indonesia', '+62'], ['Iran', '+98'], ['Iraq', '+964'],
+  ['Ireland', '+353'], ['Israel', '+972'], ['Italy', '+39'], ['Jamaica', '+1876'],
+  ['Japan', '+81'], ['Jordan', '+962'], ['Kazakhstan', '+7'], ['Kenya', '+254'],
+  ['Kiribati', '+686'], ['Kosovo', '+383'], ['Kuwait', '+965'], ['Kyrgyzstan', '+996'],
+  ['Laos', '+856'], ['Latvia', '+371'], ['Lebanon', '+961'], ['Lesotho', '+266'],
+  ['Liberia', '+231'], ['Libya', '+218'], ['Liechtenstein', '+423'], ['Lithuania', '+370'],
+  ['Luxembourg', '+352'], ['Madagascar', '+261'], ['Malawi', '+265'], ['Malaysia', '+60'],
+  ['Maldives', '+960'], ['Mali', '+223'], ['Malta', '+356'], ['Marshall Islands', '+692'],
+  ['Mauritania', '+222'], ['Mauritius', '+230'], ['Mexico', '+52'], ['Micronesia', '+691'],
+  ['Moldova', '+373'], ['Monaco', '+377'], ['Mongolia', '+976'], ['Montenegro', '+382'],
+  ['Morocco', '+212'], ['Mozambique', '+258'], ['Myanmar', '+95'], ['Namibia', '+264'],
+  ['Nauru', '+674'], ['Nepal', '+977'], ['Netherlands', '+31'], ['New Zealand', '+64'],
+  ['Nicaragua', '+505'], ['Niger', '+227'], ['Nigeria', '+234'], ['North Korea', '+850'],
+  ['North Macedonia', '+389'], ['Norway', '+47'], ['Oman', '+968'], ['Pakistan', '+92'],
+  ['Palau', '+680'], ['Palestine', '+970'], ['Panama', '+507'], ['Papua New Guinea', '+675'],
+  ['Paraguay', '+595'], ['Peru', '+51'], ['Philippines', '+63'], ['Poland', '+48'],
+  ['Portugal', '+351'], ['Qatar', '+974'], ['Romania', '+40'], ['Russia', '+7'],
+  ['Rwanda', '+250'], ['Samoa', '+685'], ['San Marino', '+378'], ['Saudi Arabia', '+966'],
+  ['Senegal', '+221'], ['Serbia', '+381'], ['Seychelles', '+248'], ['Sierra Leone', '+232'],
+  ['Singapore', '+65'], ['Slovakia', '+421'], ['Slovenia', '+386'], ['Solomon Islands', '+677'],
+  ['Somalia', '+252'], ['South Africa', '+27'], ['South Korea', '+82'], ['South Sudan', '+211'],
+  ['Spain', '+34'], ['Sri Lanka', '+94'], ['Sudan', '+249'], ['Suriname', '+597'],
+  ['Sweden', '+46'], ['Switzerland', '+41'], ['Syria', '+963'], ['Taiwan', '+886'],
+  ['Tajikistan', '+992'], ['Tanzania', '+255'], ['Thailand', '+66'], ['Timor-Leste', '+670'],
+  ['Togo', '+228'], ['Tonga', '+676'], ['Trinidad and Tobago', '+1868'], ['Tunisia', '+216'],
+  ['Turkey', '+90'], ['Turkmenistan', '+993'], ['Tuvalu', '+688'], ['Uganda', '+256'],
+  ['Ukraine', '+380'], ['United Arab Emirates', '+971'], ['United Kingdom', '+44'],
+  ['United States', '+1'], ['Uruguay', '+598'], ['Uzbekistan', '+998'], ['Vanuatu', '+678'],
+  ['Vatican City', '+379'], ['Venezuela', '+58'], ['Vietnam', '+84'], ['Yemen', '+967'],
+  ['Zambia', '+260'], ['Zimbabwe', '+263']
+];
+
+// country name -> dial code, for the phone prefix logic
+const COUNTRY_DIAL_CODES = Object.fromEntries(COUNTRIES);
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
 const AuthPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const googleLoginRef = useRef(null);
+  const googleSignupRef = useRef(null);
   const [isSignup, setIsSignup] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
@@ -31,7 +91,7 @@ const AuthPage = () => {
     username: '',
     email: '',
     phone: '',
-    country: 'KE',
+    country: 'Kenya',
     password: '',
     agreeToTerms: false
   });
@@ -43,7 +103,15 @@ const AuthPage = () => {
     }
   }, [location.hash]);
 
-  // Country change handler
+  // Auth pages always render in light mode — suspend the dark-mode class
+  // while mounted and restore it on leave.
+  useEffect(() => {
+    const had = document.body.classList.contains('dark-mode');
+    if (had) document.body.classList.remove('dark-mode');
+    return () => { if (had) document.body.classList.add('dark-mode'); };
+  }, []);
+
+  // Country change handler — the phone field shows this country's dial code as a prefix
   const handleCountryChange = (e) => {
     setSignupData(prev => ({ ...prev, country: e.target.value }));
   };
@@ -65,6 +133,12 @@ const AuthPage = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    setErrors(prev => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const handleSignupChange = (e) => {
@@ -73,6 +147,12 @@ const AuthPage = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    setErrors(prev => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const validateLoginForm = () => {
@@ -90,12 +170,6 @@ const AuthPage = () => {
 
   const validateSignupForm = () => {
     const newErrors = {};
-    if (!signupData.firstName) {
-      newErrors.firstName = 'Please enter your first name';
-    }
-    if (!signupData.lastName) {
-      newErrors.lastName = 'Please enter your last name';
-    }
     if (!signupData.username) {
       newErrors.username = 'Please choose a username';
     } else if (signupData.username.length < 3) {
@@ -108,10 +182,11 @@ const AuthPage = () => {
     } else if (!/\S+@\S+\.\S+/.test(signupData.email)) {
       newErrors.email = 'Please enter a valid email address';
     }
-    if (!signupData.phone) {
-      newErrors.phone = 'Please enter your phone number with country code';
-    } else if (!/^\+?[0-9\s\-\(\)]{10,30}$/.test(signupData.phone.replace(/\s/g, ''))) {
-      newErrors.phone = 'Please enter a valid phone number (e.g., +254712345678)';
+    const phoneDigits = signupData.phone.replace(/[^\d]/g, '');
+    if (!phoneDigits) {
+      newErrors.phone = 'Please enter your phone number';
+    } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      newErrors.phone = 'Please enter a valid phone number';
     }
     if (!signupData.password) {
       newErrors.password = 'Please create a password';
@@ -165,6 +240,36 @@ const AuthPage = () => {
     }
   };
 
+  // Google sign-in — GIS credential callback
+  const handleGoogleCredential = async (response) => {
+    if (!response?.credential) return;
+    setIsLoading(true);
+    setErrors({});
+    try {
+      const res = await apiRequest.post('/users/google', { credential: response.credential });
+      if (res.data?.success) {
+        dispatch(loginSuccess(res.data.data));
+        if (res.data.data?.token) {
+          localStorage.setItem('authToken', res.data.data.token);
+        }
+        const redirectUrl = localStorage.getItem('redirectAfterLogin');
+        if (redirectUrl) {
+          localStorage.removeItem('redirectAfterLogin');
+          navigate(redirectUrl);
+        } else {
+          navigate('/');
+        }
+        toast.success('Signed in with Google. Welcome!');
+      }
+    } catch (error) {
+      const errorMessage = error.response?.data?.error || 'Google sign-in failed. Please try again.';
+      setErrors({ general: errorMessage });
+      toast.error(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSignupSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validateSignupForm();
@@ -172,7 +277,8 @@ const AuthPage = () => {
       setErrors(newErrors);
       // Scroll to first error
       const firstErrorField = Object.keys(newErrors)[0];
-      const errorElement = document.getElementById(firstErrorField);
+      const errorElement = document.getElementById(firstErrorField)
+        || document.querySelector(`[name="${firstErrorField}"]`);
       if (errorElement) {
         errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         errorElement.focus();
@@ -185,6 +291,11 @@ const AuthPage = () => {
     setIsLoading(true);
     setErrors({});
 
+    const dialCode = COUNTRY_DIAL_CODES[signupData.country] || '';
+    const phoneValue = signupData.phone.trim().startsWith('+')
+      ? signupData.phone.trim()
+      : `${dialCode}${signupData.phone.replace(/[^\d]/g, '')}`;
+
     try {
       const response = await apiRequest.post('/users/register', {
         username: signupData.username,
@@ -193,7 +304,7 @@ const AuthPage = () => {
         first_name: signupData.firstName,
         last_name: signupData.lastName,
         country: signupData.country,
-        phone: signupData.phone
+        phone: phoneValue
       });
 
       if (response?.data?.success === true) {
@@ -223,6 +334,47 @@ const AuthPage = () => {
     setErrors({});
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Keep the latest Google credential handler accessible to the GIS callback
+  const googleHandlerRef = useRef(null);
+  googleHandlerRef.current = handleGoogleCredential;
+
+  // Load Google Identity Services and render the sign-in buttons
+  const googleInitializedRef = useRef(false);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || googleInitializedRef.current) return;
+    googleInitializedRef.current = true;
+
+    const renderButtons = () => {
+      if (!window.google?.accounts?.id) return;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (res) => googleHandlerRef.current?.(res)
+      });
+      const opts = { theme: 'outline', size: 'large', width: 280 };
+      if (googleLoginRef.current) {
+        googleLoginRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleLoginRef.current, opts);
+      }
+      if (googleSignupRef.current) {
+        googleSignupRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleSignupRef.current, opts);
+      }
+    };
+
+    if (window.google?.accounts?.id) {
+      renderButtons();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = renderButtons;
+    document.head.appendChild(script);
+  }, []);
 
   const getPasswordStrengthColor = (index) => {
     const colors = ['#e05252', '#e8a33d', '#c9c93a', '#3fae5a'];
@@ -357,6 +509,13 @@ const AuthPage = () => {
               <button className="submit-btn" type="submit" disabled={isLoading}>
                 {isLoading ? 'Signing in…' : 'Sign in'}
               </button>
+
+              {GOOGLE_CLIENT_ID && (
+                <>
+                  <div className="divider">or</div>
+                  <div className="google-btn-wrap" ref={googleLoginRef} />
+                </>
+              )}
             </form>
 
             <p className="switch-line">Don't have an account? <button type="button" onClick={() => switchPanel('signup')}>Create one</button></p>
@@ -370,41 +529,6 @@ const AuthPage = () => {
                   {errors.general}
                 </div>
               )}
-
-              <div className="field-row">
-                <div className="field">
-                  <label htmlFor="first">First name</label>
-                  <input
-                    id="first"
-                    name="firstName"
-                    type="text"
-                    autoComplete="given-name"
-                    required
-                    placeholder="Jane"
-                    value={signupData.firstName}
-                    onChange={handleSignupChange}
-                    disabled={isLoading}
-                    className={errors.firstName ? 'error' : ''}
-                  />
-                  {errors.firstName && <span className="error-text">{errors.firstName}</span>}
-                </div>
-                <div className="field">
-                  <label htmlFor="last">Last name</label>
-                  <input
-                    id="last"
-                    name="lastName"
-                    type="text"
-                    autoComplete="family-name"
-                    required
-                    placeholder="Doe"
-                    value={signupData.lastName}
-                    onChange={handleSignupChange}
-                    disabled={isLoading}
-                    className={errors.lastName ? 'error' : ''}
-                  />
-                  {errors.lastName && <span className="error-text">{errors.lastName}</span>}
-                </div>
-              </div>
 
               <div className="field">
                 <label htmlFor="username">Username</label>
@@ -426,6 +550,22 @@ const AuthPage = () => {
               </div>
 
               <div className="field">
+                <label htmlFor="country">Country</label>
+                <select
+                  id="country"
+                  name="country"
+                  required
+                  value={signupData.country}
+                  onChange={handleCountryChange}
+                  disabled={isLoading}
+                >
+                  {COUNTRIES.map(([name, dial]) => (
+                    <option key={name} value={name}>{name} ({dial})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field">
                 <label htmlFor="signup-email">Email address</label>
                 <input
                   id="signup-email"
@@ -443,53 +583,25 @@ const AuthPage = () => {
               </div>
 
               <div className="field">
-                <label htmlFor="phone">Phone number (with country code)</label>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  required
-                  placeholder="+254 712 345 678"
-                  inputMode="tel"
-                  value={signupData.phone}
-                  onChange={handleSignupChange}
-                  disabled={isLoading}
-                  className={errors.phone ? 'error' : ''}
-                />
+                <label htmlFor="phone">Phone number</label>
+                <div className="phone-wrap">
+                  <span className="phone-prefix">{COUNTRY_DIAL_CODES[signupData.country] || '+'}</span>
+                  <input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel-national"
+                    required
+                    placeholder="712 345 678"
+                    inputMode="tel"
+                    value={signupData.phone}
+                    onChange={handleSignupChange}
+                    disabled={isLoading}
+                    className={errors.phone ? 'error' : ''}
+                  />
+                </div>
                 {errors.phone && <span className="error-text">{errors.phone}</span>}
-                <div className="pw-hint">Include your country code (e.g., +254, +1, +44)</div>
-              </div>
-
-              <div className="field">
-                <label htmlFor="country">Country</label>
-                <select
-                  id="country"
-                  name="country"
-                  required
-                  value={signupData.country}
-                  onChange={handleCountryChange}
-                  disabled={isLoading}
-                >
-                  <option value="">Select your country</option>
-                  <option value="KE" data-code="+254">Kenya</option>
-                  <option value="NG" data-code="+234">Nigeria</option>
-                  <option value="GH" data-code="+233">Ghana</option>
-                  <option value="ZA" data-code="+27">South Africa</option>
-                  <option value="UG" data-code="+256">Uganda</option>
-                  <option value="TZ" data-code="+255">Tanzania</option>
-                  <option value="RW" data-code="+250">Rwanda</option>
-                  <option value="ET" data-code="+251">Ethiopia</option>
-                  <option value="SN" data-code="+221">Senegal</option>
-                  <option value="CM" data-code="+237">Cameroon</option>
-                  <option value="CI" data-code="+225">Côte d'Ivoire</option>
-                  <option value="EG" data-code="+20">Egypt</option>
-                  <option value="MA" data-code="+212">Morocco</option>
-                  <option value="US" data-code="+1">United States</option>
-                  <option value="GB" data-code="+44">United Kingdom</option>
-                  <option value="CA" data-code="+1">Canada</option>
-                  <option value="OTHER" data-code="+">Other</option>
-                </select>
+                <div className="pw-hint">Country code is added automatically from your selected country</div>
               </div>
 
               <div className="field">
@@ -542,12 +654,19 @@ const AuthPage = () => {
                 <label htmlFor="terms">
                   I agree to the <Link to="/terms">Terms of Service</Link> and <Link to="/privacy">Privacy Policy</Link>, and consent to receiving occasional emails from Trendorabay.
                 </label>
-                {errors.agreeToTerms && <span className="error-text">{errors.agreeToTerms}</span>}
               </div>
+              {errors.agreeToTerms && <span className="error-text terms-error">{errors.agreeToTerms}</span>}
 
               <button className="submit-btn" type="submit" disabled={isLoading}>
                 {isLoading ? 'Creating account…' : 'Create account'}
               </button>
+
+              {GOOGLE_CLIENT_ID && (
+                <>
+                  <div className="divider">or</div>
+                  <div className="google-btn-wrap" ref={googleSignupRef} />
+                </>
+              )}
             </form>
 
             <p className="switch-line">Already have an account? <button type="button" onClick={() => switchPanel('signin')}>Sign in</button></p>

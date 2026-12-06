@@ -61,8 +61,8 @@ export function setupHealthChecks(app) {
     }
   });
 
-  // Monitoring / metrics endpoint
-  app.get('/api/metrics', async (req, res) => {
+  // Monitoring / metrics endpoint (protected — exposes operational data)
+  app.get('/api/metrics', adminAuth, async (req, res) => {
     try {
       const data = await getMetrics();
       res.json(data);

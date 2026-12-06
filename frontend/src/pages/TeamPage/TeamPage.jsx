@@ -12,7 +12,7 @@ const teamMembers = [
     image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format',
     social: {
       twitter: '#',
-      linkedin: '#',
+      linkedin: 'https://www.linkedin.com/in/kingsley-george-006b1628b/',
       instagram: '#',
     },
     expertise: ['Editorial', 'Media Strategy', 'Content Curation'],
@@ -27,7 +27,7 @@ const teamMembers = [
     image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&auto=format',
     social: {
       twitter: '#',
-      linkedin: '#',
+      linkedin: 'https://www.linkedin.com/in/declan-okeya-807719443/',
       instagram: '#',
     },
     expertise: ['Photography', 'Visual Storytelling', 'Photo Editing'],

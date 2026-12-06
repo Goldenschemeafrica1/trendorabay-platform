@@ -4,9 +4,7 @@ const checkPodcastHostsTable = async () => {
   try {
     // Check table structure
     const [columns] = await pool.query('DESCRIBE podcast_hosts');
-    console.log('podcast_hosts table structure:');
     columns.forEach(col => {
-      console.log(`- ${col.Field}: ${col.Type} ${col.Null === 'YES' ? 'NULL' : 'NOT NULL'} ${col.Default ? `DEFAULT ${col.Default}` : ''}`);
     });
     
     // Get all data

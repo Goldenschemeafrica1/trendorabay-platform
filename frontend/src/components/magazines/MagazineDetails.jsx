@@ -53,6 +53,23 @@ const MagazineDetails = ({ magazine }) => {
     { name: 'Neema Joseph', role: 'Art Director', desc: 'Designed the layout and visual identity of Issue 001.', avatar: 'https://i.pravatar.cc/200?img=22' },
   ];
 
+  const shareUrl = `${window.location.origin}/share/magazine/${magazine?.slug || magazine?.id}`;
+  const shareText = magazine?.title ? `${magazine.title} — Trendorabay Magazine` : 'Check out this magazine on Trendorabay';
+
+  const handleShare = (platform) => {
+    const encodedUrl = encodeURIComponent(shareUrl);
+    const encodedText = encodeURIComponent(shareText);
+    if (platform === 'x') {
+      window.open(`https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}`, '_blank', 'noopener');
+    } else if (platform === 'linkedin') {
+      window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`, '_blank', 'noopener');
+    } else if (platform === 'copy') {
+      navigator.clipboard?.writeText(shareUrl).then(() => handleToast('Link copied')).catch(() => handleToast('Could not copy link'));
+    } else {
+      handleToast(`Share on ${platform}`);
+    }
+  };
+
   if (!magazine) return null;
 
   return (
@@ -135,10 +152,10 @@ const MagazineDetails = ({ magazine }) => {
 
             <div className="issue-share">
               <span className="label">Share</span>
-              <button className="share-btn" onClick={() => handleToast('Share on X')} aria-label="Share on X">𝕏</button>
-              <button className="share-btn" onClick={() => handleToast('Share on Instagram')} aria-label="Share on Instagram">◐</button>
-              <button className="share-btn" onClick={() => handleToast('Share on LinkedIn')} aria-label="Share on LinkedIn">in</button>
-              <button className="share-btn" onClick={() => handleToast('Copy link')} aria-label="Copy link">⧉</button>
+              <button className="share-btn" onClick={() => handleShare('x')} aria-label="Share on X">𝕏</button>
+              <button className="share-btn" onClick={() => handleShare('instagram')} aria-label="Share on Instagram">◐</button>
+              <button className="share-btn" onClick={() => handleShare('linkedin')} aria-label="Share on LinkedIn">in</button>
+              <button className="share-btn" onClick={() => handleShare('copy')} aria-label="Copy link">⧉</button>
             </div>
           </div>
 

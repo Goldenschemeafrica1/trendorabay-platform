@@ -62,7 +62,7 @@ const MagazineSection = ({ magazines }) => {
             </button>
           </div>
           <img
-            src="/music1.jpeg"
+            src="/gta-vi-edition.jpeg"
             alt="Upcoming issue preview"
             className="nl-mag-hero-thumb"
             loading="lazy"

@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/database.js';
+import auth from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -137,14 +138,10 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Follow an author
-router.post('/:id/follow', async (req, res, next) => {
+router.post('/:id/follow', auth, async (req, res, next) => {
   try {
     const authorId = req.params.id;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID is required' });
-    }
+    const user_id = req.userId;
 
     // Check if the ID is numeric (ID) or string (name)
     const isNumeric = /^\d+$/.test(authorId);
@@ -179,14 +176,10 @@ router.post('/:id/follow', async (req, res, next) => {
 });
 
 // Unfollow an author
-router.delete('/:id/follow', async (req, res, next) => {
+router.delete('/:id/follow', auth, async (req, res, next) => {
   try {
     const authorId = req.params.id;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID is required' });
-    }
+    const user_id = req.userId;
 
     // Check if the ID is numeric (ID) or string (name)
     const isNumeric = /^\d+$/.test(authorId);

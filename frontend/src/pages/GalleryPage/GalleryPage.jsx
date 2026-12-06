@@ -262,11 +262,22 @@ const GalleryPage = () => {
     <div className="gallery-page">
       {/* PAGE HEADER */}
       <section className="page-head">
-        <div className="container">
-          <div className="eyebrow">Trendorabay Gallery</div>
-          <h1>Visual stories from <em>across Africa.</em></h1>
-          <p>Photography, art and moments from our magazine features, community events and creator collaborations.</p>
-          <span className="count">{filteredImages.length} {filteredImages.length === 1 ? 'photo' : 'photos'}</span>
+        <div className="container hero-grid">
+          <div>
+            <div className="eyebrow">Trendorabay Gallery</div>
+            <h1>Visual stories from <em>across Africa.</em></h1>
+            <p>Photography, art and moments from our magazine features, community events and creator collaborations.</p>
+            <span className="count">{filteredImages.length} {filteredImages.length === 1 ? 'photo' : 'photos'}</span>
+          </div>
+          <div className="hero-art">
+            {[0, 1, 2].map(i => (
+              <div key={i} className={`tile ${['ta', 'tb', 'tc'][i]}`}>
+                {galleryImages[i]
+                  ? <img src={galleryImages[i].image_url} alt={galleryImages[i].title || 'Gallery photo'} />
+                  : <img src={['/hero.jpeg', '/road.jpeg', '/hero2.jpeg'][i]} alt="Gallery" />}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

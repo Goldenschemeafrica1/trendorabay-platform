@@ -49,10 +49,15 @@ export const validateTablesAtStartup = async () => {
     'podcast_guest_applications',
     'events',
     'team_members',
-    'partners'
+    'partners',
+    'listings',
+    'listing_inquiries',
+    'listing_orders',
+    'profile_views',
+    'user_activity',
+    'stores'
   ];
 
-  console.log('Validating required tables...');
   const missingTables = [];
 
   for (const table of requiredTables) {
@@ -65,7 +70,6 @@ export const validateTablesAtStartup = async () => {
         missingTables.push(table);
         console.warn(`⚠️  Table missing: ${table}`);
       } else {
-        console.log(`✅ Table exists: ${table}`);
       }
     } catch (error) {
       console.error(`❌ Error checking table ${table}:`, error.message);
@@ -76,7 +80,6 @@ export const validateTablesAtStartup = async () => {
   if (missingTables.length > 0) {
     console.warn(`⚠️  ${missingTables.length} tables are missing. Some features may not work.`);
   } else {
-    console.log('✅ All required tables validated successfully');
   }
 
   return { missingTables, allValid: missingTables.length === 0 };

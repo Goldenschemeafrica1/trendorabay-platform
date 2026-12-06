@@ -15,7 +15,6 @@ const createPodcastGuestsTable = async () => {
       )
     `);
     
-    console.log('podcast_guests table created successfully');
     
     // Migrate unique guests from podcasts table
     const [guests] = await pool.query(`

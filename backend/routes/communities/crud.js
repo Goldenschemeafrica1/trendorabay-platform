@@ -3,6 +3,7 @@ import pool from '../../config/database.js';
 import multer from 'multer';
 import { uploadToCloudinary, isCloudinaryConfigured } from '../../config/cloudinary.js';
 import { getImageUrl } from '../../utils/imageHelpers.js';
+import adminAuth from '../../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -26,7 +27,7 @@ const upload = multer({
 });
 
 // Create community (admin only)
-router.post('/', upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res, next) => {
+router.post('/', adminAuth, upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res, next) => {
   try {
     const { 
       name, 
@@ -103,7 +104,7 @@ router.post('/', upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover', 
 });
 
 // Update community
-router.put('/:id', upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res, next) => {
+router.put('/:id', adminAuth, upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover', maxCount: 1 }]), async (req, res, next) => {
   try {
     const { 
       name, 
@@ -178,7 +179,7 @@ router.put('/:id', upload.fields([{ name: 'icon', maxCount: 1 }, { name: 'cover'
 });
 
 // Delete community
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM communities WHERE id = ?',

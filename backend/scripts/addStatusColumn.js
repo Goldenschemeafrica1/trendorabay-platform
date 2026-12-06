@@ -13,9 +13,7 @@ const addStatusColumn = async () => {
         ALTER TABLE advertisements 
         ADD COLUMN status ENUM('active', 'inactive') DEFAULT 'active' AFTER position
       `);
-      console.log('status column added successfully');
     } else {
-      console.log('status column already exists');
     }
     
     process.exit(0);

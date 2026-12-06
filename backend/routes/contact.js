@@ -1,10 +1,11 @@
 import express from 'express';
 import pool from '../config/database.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
-// Get all contact messages
-router.get('/', async (req, res, next) => {
+// Get all contact messages (admin only — contains sender PII)
+router.get('/', adminAuth, async (req, res, next) => {
   try {
     const { status, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
@@ -27,8 +28,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Get message by ID
-router.get('/:id', async (req, res, next) => {
+// Get message by ID (admin only)
+router.get('/:id', adminAuth, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
       'SELECT * FROM contact_messages WHERE id = ?',
@@ -62,8 +63,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Update message status
-router.patch('/:id/status', async (req, res, next) => {
+// Update message status (admin only)
+router.patch('/:id/status', adminAuth, async (req, res, next) => {
   try {
     const { status } = req.body;
     await pool.query(
@@ -80,8 +81,8 @@ router.patch('/:id/status', async (req, res, next) => {
   }
 });
 
-// Delete message
-router.delete('/:id', async (req, res, next) => {
+// Delete message (admin only)
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM contact_messages WHERE id = ?',

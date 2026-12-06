@@ -92,6 +92,15 @@ export const getFileTypeFromMagicNumber = (buffer) => {
 };
 
 /**
+ * Whether a MIME type has a known magic-number signature we can verify.
+ * Types without a signature (e.g. text/plain, unknown image/* types) return false.
+ */
+export const supportsMagicValidation = (mimeType) => {
+  const signature = magicNumbers[mimeType];
+  return Array.isArray(signature) && signature.length > 0;
+};
+
+/**
  * Multer file filter with magic number validation
  * @param {Array<string>} allowedMimeTypes - Array of allowed MIME types
  * @returns {Function} - Multer fileFilter function

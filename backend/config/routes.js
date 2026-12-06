@@ -24,12 +24,20 @@ import communityPostRoutes from '../routes/communityPosts.js';
 import communityDiscussionRoutes from '../routes/communityDiscussions.js';
 import writeApplicationRoutes from '../routes/writeApplications.js';
 import shareRoutes from '../routes/share.js';
+import sitemapRoutes from '../routes/sitemap.js';
+import listingRoutes from '../routes/listings.js';
+import briefRoutes from '../routes/briefs.js';
+import dashboardRoutes from '../routes/dashboard.js';
+import storeRoutes from '../routes/stores.js';
 
 const API_VERSION = process.env.API_VERSION || 'v1';
 
 export function setupRoutes(app) {
   // Crawler-facing Open Graph share pages (unversioned, stable public URL)
   app.use('/api/share', shareRoutes);
+
+  // Dynamic XML sitemap (proxied at /sitemap.xml on the frontend domain)
+  app.use('/api/sitemap.xml', sitemapRoutes);
 
   // API Routes with versioning
   app.use(`/api/${API_VERSION}/users`, userRoutes);
@@ -58,6 +66,10 @@ export function setupRoutes(app) {
   app.use(`/api/${API_VERSION}/community-posts`, communityPostRoutes);
   app.use(`/api/${API_VERSION}/community-discussions`, communityDiscussionRoutes);
   app.use(`/api/${API_VERSION}/write-applications`, writeApplicationRoutes);
+  app.use(`/api/${API_VERSION}/listings`, listingRoutes);
+  app.use(`/api/${API_VERSION}/briefs`, briefRoutes);
+  app.use(`/api/${API_VERSION}/dashboard`, dashboardRoutes);
+  app.use(`/api/${API_VERSION}/stores`, storeRoutes);
 
   // Legacy API routes (backward compatibility - will be deprecated)
   app.use('/api/users', userRoutes);
@@ -86,4 +98,8 @@ export function setupRoutes(app) {
   app.use('/api/community-posts', communityPostRoutes);
   app.use('/api/community-discussions', communityDiscussionRoutes);
   app.use('/api/write-applications', writeApplicationRoutes);
+  app.use('/api/listings', listingRoutes);
+  app.use('/api/briefs', briefRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/stores', storeRoutes);
 }

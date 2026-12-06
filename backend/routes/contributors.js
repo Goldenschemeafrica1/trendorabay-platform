@@ -1,6 +1,8 @@
 import express from 'express';
 import pool from '../config/database.js';
 import { cache } from '../middleware/cacheMiddleware.js';
+import auth from '../middleware/auth.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -26,9 +28,7 @@ router.get('/', cache(300), async (req, res, next) => {
 
     query += ' ORDER BY c.created_at DESC';
 
-    console.log('Executing contributors query');
     const [rows] = await pool.query(query, params);
-    console.log('Contributors fetched successfully');
     res.json({ success: true, data: rows });
   } catch (error) {
     console.error('Error fetching contributors:', error);
@@ -93,8 +93,8 @@ router.get('/search', async (req, res, next) => {
   }
 });
 
-// Create contributor
-router.post('/', async (req, res, next) => {
+// Create contributor (admin only)
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const { name, email, bio, role, status, avatar, cover_image, role_type, expertise, twitter, instagram, linkedin, followers, featured, achievements } = req.body;
     const [result] = await pool.query(
@@ -112,8 +112,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Update contributor
-router.put('/:id', async (req, res, next) => {
+// Update contributor (admin only)
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const { name, email, bio, role, status, avatar, cover_image, role_type, expertise, twitter, instagram, linkedin, followers, featured, achievements } = req.body;
     await pool.query(
@@ -132,8 +132,8 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-// Delete contributor
-router.delete('/:id', async (req, res, next) => {
+// Delete contributor (admin only)
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query('DELETE FROM contributors WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Contributor deleted successfully' });
@@ -143,14 +143,10 @@ router.delete('/:id', async (req, res, next) => {
 });
 
 // Follow a contributor
-router.post('/:id/follow', async (req, res, next) => {
+router.post('/:id/follow', auth, async (req, res, next) => {
   try {
     const contributorId = req.params.id;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID is required' });
-    }
+    const user_id = req.userId;
 
     const [contributors] = await pool.query('SELECT * FROM contributors WHERE id = ?', [contributorId]);
 
@@ -177,14 +173,10 @@ router.post('/:id/follow', async (req, res, next) => {
 });
 
 // Unfollow a contributor
-router.delete('/:id/follow', async (req, res, next) => {
+router.delete('/:id/follow', auth, async (req, res, next) => {
   try {
     const contributorId = req.params.id;
-    const { user_id } = req.body;
-
-    if (!user_id) {
-      return res.status(400).json({ success: false, error: 'User ID is required' });
-    }
+    const user_id = req.userId;
 
     const [contributors] = await pool.query('SELECT * FROM contributors WHERE id = ?', [contributorId]);
 

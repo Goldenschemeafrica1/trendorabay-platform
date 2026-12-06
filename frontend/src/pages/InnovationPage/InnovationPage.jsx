@@ -13,6 +13,8 @@ const InnovationPage = () => {
   const [innovationStories, setInnovationStories] = useState([]);
   const [featuredInnovation, setFeaturedInnovation] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [storiesLoading, setStoriesLoading] = useState(true);
+  const [activeSector, setActiveSector] = useState('all');
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -68,12 +70,6 @@ const InnovationPage = () => {
         const story = response.data.data;
 
         if (story) {
-          console.log('Story data:', story);
-          console.log('Featured image URL:', story.featured_image_url);
-          console.log('Image URL type:', typeof story.featured_image_url);
-          console.log('Author data:', story.author);
-          console.log('Author name:', story.author?.name || story.authorName || story.author_name);
-          console.log('Setting featured innovation with authorName:', story.authorName);
           setFeaturedInnovation(story);
         }
       } catch (error) {
@@ -85,16 +81,43 @@ const InnovationPage = () => {
     };
 
     fetchInnovationStories();
+
+    const fetchAllInnovationStories = async () => {
+      try {
+        setStoriesLoading(true);
+        const response = await api.get('/stories/innovation?limit=50');
+        setInnovationStories(response.data.data || []);
+      } catch (error) {
+        console.error('Failed to fetch innovation stories:', error);
+      } finally {
+        setStoriesLoading(false);
+      }
+    };
+
+    fetchAllInnovationStories();
   }, []);
 
   const sectors = [
-    { name: 'Fintech & Payments', desc: 'Mobile money, digital banking and payment infrastructure rebuilding how Africa transacts.', count: '32 stories' },
-    { name: 'AgriTech', desc: 'From AI-powered farming to cold-chain logistics — feeding a growing continent.', count: '24 stories' },
-    { name: 'HealthTech', desc: 'Telemedicine, diagnostics and health data platforms expanding care to the last mile.', count: '18 stories' },
-    { name: 'EdTech', desc: 'Learning platforms, upskilling tools and digital classrooms reaching millions of students.', count: '15 stories' },
-    { name: 'Climate Tech', desc: 'Solar, water, carbon markets and climate-resilient infrastructure for a warming continent.', count: '21 stories' },
-    { name: 'Creative Tech', desc: 'Design tools, media platforms and creator economies reshaping African storytelling.', count: '27 stories' },
+    { name: 'Fintech & Payments', desc: 'Mobile money, digital banking and payment infrastructure rebuilding how Africa transacts.', keywords: ['fintech', 'payment', 'finance', 'financial', 'bank', 'money'] },
+    { name: 'AgriTech', desc: 'From AI-powered farming to cold-chain logistics — feeding a growing continent.', keywords: ['agri', 'farm'] },
+    { name: 'HealthTech', desc: 'Telemedicine, diagnostics and health data platforms expanding care to the last mile.', keywords: ['health', 'medtech', 'medical', 'clinic'] },
+    { name: 'EdTech', desc: 'Learning platforms, upskilling tools and digital classrooms reaching millions of students.', keywords: ['edtech', 'education', 'learning'] },
+    { name: 'Climate Tech', desc: 'Solar, water, carbon markets and climate-resilient infrastructure for a warming continent.', keywords: ['climate', 'energy', 'solar', 'carbon', 'water', 'clean'] },
+    { name: 'Creative Tech', desc: 'Design tools, media platforms and creator economies reshaping African storytelling.', keywords: ['creative', 'media', 'film', 'music', 'creator', 'design', 'entertainment'] },
   ];
+
+  const storyCategory = (story) => (story.categoryName || story.category_name || story.category || '').toLowerCase();
+  const matchesSector = (story, sector) => sector.keywords.some((k) => storyCategory(story).includes(k));
+  const sectorCount = (sector) => innovationStories.filter((s) => matchesSector(s, sector)).length;
+  const activeSectorData = sectors.find((s) => s.name === activeSector);
+  const filteredStories = activeSector === 'all'
+    ? innovationStories
+    : innovationStories.filter((s) => activeSectorData && matchesSector(s, activeSectorData));
+
+  const storyExcerpt = (content, len = 140) => {
+    const text = (content || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    return text.length > len ? `${text.slice(0, len).trim()}…` : text;
+  };
 
   const spotlights = [
     { tag: 'Fintech', title: 'Kora Pay — payments for the informal economy.', desc: 'A Lagos startup giving small merchants the tools to accept digital payments without a bank account.', founder: 'Ada Obi', location: 'Lagos, NG', img: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=800&q=85' },
@@ -109,7 +132,7 @@ const InnovationPage = () => {
     <main className="innovation-page">
       {/* HERO */}
       <section className="hero">
-        <div className="container hero-grid">
+        <div className="hero-grid">
           <div>
             <div className="eyebrow">Innovation</div>
             <h1>Ideas building <em>Africa's next chapter.</em></h1>
@@ -201,14 +224,57 @@ const InnovationPage = () => {
 
           <div className="sectors-grid">
             {sectors.map((sector, index) => (
-              <div key={index} className="sector" onClick={() => showToast(`Opening ${sector.name} stories`)}>
+              <button
+                key={index}
+                type="button"
+                className={`sector${activeSector === sector.name ? ' active' : ''}`}
+                onClick={() => setActiveSector(activeSector === sector.name ? 'all' : sector.name)}
+              >
                 <h3>{sector.name}</h3>
                 <p>{sector.desc}</p>
-                <div className="count">{sector.count}</div>
+                <div className="count">
+                  {storiesLoading ? '…' : `${sectorCount(sector)} ${sectorCount(sector) === 1 ? 'story' : 'stories'}`}
+                </div>
                 <span className="arrow">→</span>
-              </div>
+              </button>
             ))}
           </div>
+
+          <div className="stories-head">
+            <h3>{activeSector === 'all' ? 'All innovation stories' : `${activeSector} stories`}</h3>
+            {activeSector !== 'all' && (
+              <button type="button" className="clear-filter" onClick={() => setActiveSector('all')}>View all stories</button>
+            )}
+          </div>
+
+          {storiesLoading ? (
+            <div className="stories-empty">Loading stories…</div>
+          ) : filteredStories.length === 0 ? (
+            <div className="stories-empty">No innovation stories in this sector yet.</div>
+          ) : (
+            <div className="stories-grid">
+              {filteredStories.map((story) => (
+                <Link key={story.id || story.slug} to={`/stories/${story.slug}`} className="story-card">
+                  <div className="spotlight-img">
+                    <span className="spotlight-tag">{story.categoryName || story.category_name || 'Innovation'}</span>
+                    {story.imageUrl ? (
+                      <img src={story.imageUrl} alt={story.title} loading="lazy" />
+                    ) : (
+                      <div className="story-img-fallback">TRENDORABAY</div>
+                    )}
+                  </div>
+                  <div className="spotlight-info">
+                    <h3>{story.title}</h3>
+                    <p>{storyExcerpt(story.content)}</p>
+                    <div className="meta">
+                      <span className="founder">{story.author_name || story.author?.name || 'Author'}</span>
+                      <span>{story.readTime || story.read_time || '5 min read'}</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

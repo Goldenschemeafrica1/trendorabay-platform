@@ -11,12 +11,10 @@ router.post('/:id/like', auth, async (req, res, next) => {
     const user_id = req.userId;
     const story_id = req.params.id;
 
-    console.log('Like request - user_id:', user_id, 'story_id:', story_id);
 
     // Check table structure to determine which columns to use
     const [columns] = await pool.query('DESCRIBE likes');
     const columnNames = columns.map(c => c.Field);
-    console.log('Likes table columns:', columnNames);
 
     const hasPolymorphicColumns = columnNames.includes('likeable_id') && columnNames.includes('likeable_type');
     const hasStoryIdColumn = columnNames.includes('story_id');

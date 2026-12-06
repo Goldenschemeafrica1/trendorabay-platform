@@ -65,10 +65,8 @@ const insertComprehensiveSample = async () => {
     ];
 
     const [result] = await pool.query(insertQuery, values);
-    console.log('Inserted comprehensive sample with ID:', result.insertId);
 
     const [rows] = await pool.query('SELECT id, title, category, status FROM opportunities');
-    console.log('Current opportunities:');
     rows.forEach(r => console.log(`ID: ${r.id} | Title: ${r.title} | Category: ${r.category} | Status: ${r.status}`));
 
     process.exit(0);

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import api from './api';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -33,6 +34,12 @@ const pitchService = {
   // Get all pitches
   getPitches: async (params = {}) => {
     const response = await axios.get(`${API_BASE_URL}/pitches`, { params, withCredentials: true });
+    return response.data;
+  },
+
+  // Get current user's pitches (dashboard)
+  getMyPitches: async (params = {}) => {
+    const response = await api.get('/pitches/mine', { params, skipCache: true });
     return response.data;
   },
 

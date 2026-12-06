@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
 import './OrdersPage.css';
 
 const OrdersPage = () => {
@@ -11,23 +12,15 @@ const OrdersPage = () => {
   useEffect(() => {
     const fetchOrders = async () => {
       try {
-        const userData = JSON.parse(localStorage.getItem('user') || '{}');
-        
+        const userData = JSON.parse(localStorage.getItem('user') || localStorage.getItem('trendorabay-user') || '{}');
+
         if (!userData.id) {
           navigate('/login');
           return;
         }
 
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/orders/user/${userData.id}`, {
-          credentials: 'include'
-        });
-        
-        if (response.status === 401) {
-          navigate('/login');
-          return;
-        }
-        
-        const data = await response.json();
+        const response = await api.get(`/orders/user/${userData.id}`);
+        const data = response.data;
         
         if (data.success) {
           // Transform database orders to match frontend format

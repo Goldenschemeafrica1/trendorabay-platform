@@ -23,7 +23,6 @@ async function createInquiriesTable() {
         INDEX idx_created_at (created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
-    console.log('Advertisement inquiries table checked/created successfully');
   } catch (error) {
     console.error('Error creating advertisement_inquiries table:', error);
   }
@@ -49,7 +48,6 @@ async function createCommunityDiscussionsTables() {
         INDEX idx_created_at (created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
-    console.log('Community discussions table checked/created successfully');
   } catch (error) {
     console.error('Error creating community_discussions table:', error);
   }
@@ -68,7 +66,6 @@ async function createCommunityDiscussionsTables() {
         INDEX idx_created_at (created_at)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
-    console.log('Community discussion replies table checked/created successfully');
   } catch (error) {
     console.error('Error creating community_discussion_replies table:', error);
   }
@@ -119,9 +116,7 @@ export async function startServer(app, PORT) {
     startQueueWorker();
     
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`API Base URL: http://localhost:${PORT}/api`);
+      console.log(`Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

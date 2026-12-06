@@ -1,210 +1,254 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import HeroSection from '../../components/landing/HeroSection';
 import './SubscribePage.css';
 
 const SubscribePage = () => {
   const [toast, setToast] = useState({ show: false, message: '' });
-  const [openFaq, setOpenFaq] = useState(null);
+  const [billing, setBilling] = useState('monthly');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState(null);
 
   const showToast = (msg) => {
     setToast({ show: true, message: msg });
     setTimeout(() => setToast({ show: false, message: '' }), 2600);
   };
 
-  const scrollToRates = () => {
-    document.getElementById('rates')?.scrollIntoView({ behavior: 'smooth' });
+  const openCheckout = (plan, period) => {
+    setSelectedPlan({ plan, period });
+    setModalOpen(true);
   };
 
-  const scrollToContact = () => {
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+  const closeModal = () => {
+    setModalOpen(false);
+    setSelectedPlan(null);
   };
 
-  const toggleFaq = (index) => {
-    setOpenFaq(openFaq === index ? null : index);
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    closeModal();
+    showToast('Subscription successful! Welcome to Trendorabay.');
   };
-
-  const handlePlanSelect = (plan) => {
-    showToast(`${plan} package selected`);
-  };
-
-  const faqs = [
-    {
-      q: 'How long does it take for my feature to go live?',
-      a: 'Once you\'ve approved the final draft, we publish within 5–7 business days. For the Premium package, we can fast-track to 2–3 business days on request.'
-    },
-    {
-      q: 'Can I see the article before it goes live?',
-      a: 'Yes. Every package includes a review stage — you\'ll see the full draft and can request edits before it\'s published.'
-    },
-    {
-      q: 'What payment methods do you accept?',
-      a: 'We accept M-Pesa, major debit and credit cards, and PayPal. Payments are handled securely and can be invoiced for organizations.'
-    },
-    {
-      q: 'Do you offer custom packages?',
-      a: 'Yes. If you need something bigger — a multi-month campaign, event coverage, or a fully custom content partnership — get in touch and we\'ll build a package around your goals.'
-    },
-    {
-      q: 'Can I request a specific writer or angle?',
-      a: 'You can suggest angles and reference examples you like. For specific writers, this is available on the Premium package and custom partnerships.'
-    }
-  ];
 
   return (
     <main className="subscribe-page">
       {/* HERO */}
-      <section className="page-hero">
-        <div className="container hero-grid">
+      <section className="hero">
+        <div className="hero-grid">
           <div>
-            <div className="eyebrow">Trendorabay Rate Card</div>
-            <h1>Get your brand <em>in front of Africa's creators.</em></h1>
-            <p>Feature your article, product, brand or event on Trendorabay — the platform telling the stories shaping tomorrow's African narrative. Choose the package that fits your goals.</p>
+            <div className="eyebrow">Membership · Trendorabay</div>
+            <h1>Build in public.<br />Get discovered. <em>Go further.</em></h1>
+            <p>Join a membership built for African creators and businesses — unlimited portfolio projects, priority discovery, zero commission on your first sales, and a direct line to the people shaping the continent's creative economy.</p>
             <div className="hero-cta">
-              <button className="dark-btn" onClick={scrollToRates}>See rates</button>
-              <button className="light-btn" onClick={scrollToContact}>Talk to us</button>
+              <button className="dark-btn" onClick={() => document.getElementById('plans').scrollIntoView({ behavior: 'smooth' })}>See plans</button>
+              <button className="light-btn" onClick={() => document.getElementById('newsletter').scrollIntoView({ behavior: 'smooth' })}>Join the newsletter</button>
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=700&q=85" alt="Brand feature" /></div>
-            <div className="tile tb"><img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=85" alt="Storytelling" /></div>
-            <div className="tile tc"><img src="https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=600&q=85" alt="Magazine" /></div>
+            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>
 
-      {/* RATE CARD */}
-      <section className="section plans" id="rates">
-        <div className="container">
-          <div className="rate-title">
-            <span className="brand">Trendorabay Rate Card</span>
-            <h2>Choose your package.</h2>
+      {/* PLANS */}
+      <section className="section" id="plans">
+        <div className="wrap">
+          <div className="sec-head" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <div className="sec-sub" style={{ margin: '0 auto' }}>
+              <span className="eyebrow">Membership</span>
+              <h2 style={{ marginTop: '12px' }}>Choose the plan that fits</h2>
+              <p style={{ margin: '10px auto 0' }}>Start free. Upgrade when you're ready. Every plan includes full community access — no locked features behind a wall.</p>
+            </div>
+          </div>
+
+          <div className="billing-toggle-wrap">
+            <div className="billing-toggle">
+              <button className={`billing-btn ${billing === 'monthly' ? 'active' : ''}`} onClick={() => setBilling('monthly')}>
+                Monthly
+              </button>
+              <button className={`billing-btn ${billing === 'yearly' ? 'active' : ''}`} onClick={() => setBilling('yearly')}>
+                Yearly
+                <span className="save-pill">Save 20%</span>
+              </button>
+            </div>
           </div>
 
           <div className="plans-grid">
-            {/* STARTER */}
+            {/* FREE */}
             <article className="plan">
               <span className="plan-tier">Starter</span>
-              <h3>Get Featured</h3>
-              <p className="tagline">KES 2,500</p>
+              <h3 className="plan-name">Free</h3>
+              <p className="plan-desc">For creators building their first portfolio and exploring the platform.</p>
               <div className="plan-price">
-                <span className="amount">2,500</span>
-                <span className="currency">KES</span>
+                <span className="amount">0</span>
+                <span className="period">KES / forever</span>
               </div>
+              <div className="plan-billed">No card required. No time limit.</div>
+              <button className="btn btn-outline btn-lg plan-cta" onClick={() => showToast('You are already on the Free plan — demo interaction.')}>Current plan</button>
+              <div className="plan-divider"></div>
+              <div className="plan-features-label">What's included</div>
               <ul className="plan-features">
-                <li><span className="check">✓</span> Article / Profile</li>
-                <li><span className="check">✓</span> Trendorabay.com Publication</li>
-                <li><span className="check">✓</span> 1 Social Media Post</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Creator profile & portfolio</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Up to 10 portfolio projects</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Full community access</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Standard directory listing</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>5 marketplace listings</li>
+                <li className="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12"/><path d="M18 6l-12 12"/></svg>Priority discovery</li>
+                <li className="muted"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 6l12 12"/><path d="M18 6l-12 12"/></svg>Advanced analytics</li>
               </ul>
-              <button className="plan-cta outline" onClick={() => handlePlanSelect('Starter')}>Get started</button>
             </article>
 
-            {/* GROWTH (featured) */}
-            <article className="plan featured">
+            {/* CREATOR PRO */}
+            <article className="plan popular">
               <span className="plan-badge">Most popular</span>
-              <span className="plan-tier">Growth</span>
-              <h3>Get Noticed</h3>
-              <p className="tagline">KES 5,000</p>
+              <span className="plan-tier">For Creators</span>
+              <h3 className="plan-name">Creator Pro</h3>
+              <p className="plan-desc">Everything you need to build a public portfolio and get discovered by clients and collaborators.</p>
               <div className="plan-price">
-                <span className="amount">5,000</span>
                 <span className="currency">KES</span>
+                <span className="amount">{billing === 'monthly' ? '1,500' : '1,200'}</span>
+                <span className="period">/ month</span>
               </div>
+              <div className="plan-billed">Billed {billing === 'monthly' ? 'monthly' : 'yearly (KES 14,400)'} · Cancel anytime</div>
+              <button className="btn btn-accent btn-lg plan-cta" onClick={() => openCheckout('pro', billing)}>Start 7-day free trial</button>
+              <div className="plan-divider"></div>
+              <div className="plan-features-label">Everything in Free, plus</div>
               <ul className="plan-features">
-                <li><span className="check">✓</span> Feature + Interview</li>
-                <li><span className="check">✓</span> Website Publication</li>
-                <li><span className="check">✓</span> 2 Social Media Promotions</li>
-                <li><span className="check">✓</span> Brand / Product Spotlight</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong style={{ color: 'var(--ink)' }}>Unlimited</strong> portfolio projects</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Priority placement in Creators directory</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Verified profile badge</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Featured in "Creators to Watch"</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Unlimited marketplace listings</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong style={{ color: 'var(--ink)' }}>0%</strong> commission on first 5 sales / month</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Portfolio analytics & insights</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Early access to opportunities</li>
               </ul>
-              <button className="plan-cta" onClick={() => handlePlanSelect('Growth')}>Get started</button>
             </article>
 
-            {/* PREMIUM */}
+            {/* STUDIO */}
             <article className="plan">
-              <span className="plan-tier">Premium</span>
-              <h3>Get Maximum Exposure</h3>
-              <p className="tagline">KES 10,000</p>
+              <span className="plan-tier">For Teams</span>
+              <h3 className="plan-name">Studio</h3>
+              <p className="plan-desc">For studios, agencies and businesses with a team, a storefront and a growing client base.</p>
               <div className="plan-price">
-                <span className="amount">10,000</span>
                 <span className="currency">KES</span>
+                <span className="amount">{billing === 'monthly' ? '5,000' : '4,000'}</span>
+                <span className="period">/ month</span>
               </div>
+              <div className="plan-billed">Billed {billing === 'monthly' ? 'monthly' : 'yearly (KES 48,000)'} · Cancel anytime</div>
+              <button className="btn btn-outline btn-lg plan-cta" onClick={() => showToast('Contact sales for Studio plan')}>Contact sales</button>
+              <div className="plan-divider"></div>
+              <div className="plan-features-label">Everything in Creator Pro, plus</div>
               <ul className="plan-features">
-                <li><span className="check">✓</span> Full Feature + Interview</li>
-                <li><span className="check">✓</span> Website Banner</li>
-                <li><span className="check">✓</span> Social Media Campaign</li>
-                <li><span className="check">✓</span> Brand / Event Promotion</li>
-                <li><span className="check">✓</span> Customized Content</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Up to 10 team members</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Team dashboard & collaboration</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Custom storefront branding</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Advanced analytics & reporting</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Priority support</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>API access</li>
+                <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Custom integrations</li>
               </ul>
-              <button className="plan-cta outline" onClick={() => handlePlanSelect('Premium')}>Get started</button>
             </article>
           </div>
+        </div>
+      </section>
 
-          {/* WHAT'S INCLUDED */}
-          <div className="included">
-            <div className="eyebrow" style={{ color: '#888' }}>What's included</div>
-            <h2>Every package comes with the essentials.</h2>
-            <p>No hidden costs, no upsells. Here's what you can always expect when you work with Trendorabay.</p>
-
-            <div className="included-grid">
-              <div className="included-item">
-                <strong>Editorial quality</strong>
-                <span>Every feature is written and edited by our in-house team.</span>
+      {/* NEWSLETTER */}
+      <section className="section alt" id="newsletter">
+        <div className="wrap">
+          <div className="newsletter">
+            <div className="newsletter-content">
+              <h2>Stay in the loop. <em>Never miss an opportunity.</em></h2>
+              <p>Get weekly updates on new opportunities, featured creators, and exclusive events — delivered straight to your inbox.</p>
+              <div className="newsletter-meta">
+                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg> No spam, ever</span>
+                <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg> Unsubscribe anytime</span>
               </div>
-              <div className="included-item">
-                <strong>Live publishing</strong>
-                <span>Your content goes live within 5–7 business days.</span>
+            </div>
+            <div className="newsletter-form">
+              <label>Email address</label>
+              <div className="newsletter-input">
+                <input type="email" placeholder="you@example.com" />
+                <button>Subscribe</button>
               </div>
-              <div className="included-item">
-                <strong>Social amplification</strong>
-                <span>Published across our Instagram, X, and TikTok channels.</span>
-              </div>
-              <div className="included-item">
-                <strong>Performance report</strong>
-                <span>Reach and engagement report delivered after publishing.</span>
-              </div>
+              <p className="newsletter-small">By subscribing, you agree to our Privacy Policy. We'll never share your email.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="section faq">
-        <div className="container">
-          <div className="section-head">
-            <div className="eyebrow">FAQ</div>
-            <h2>Questions, answered.</h2>
-            <p>Everything you need to know about featuring on Trendorabay.</p>
+      <section className="section">
+        <div className="wrap">
+          <div className="sec-head" style={{ justifyContent: 'center', textAlign: 'center' }}>
+            <div className="sec-sub" style={{ margin: '0 auto' }}>
+              <span className="eyebrow">FAQ</span>
+              <h2 style={{ marginTop: '11px' }}>Questions, answered.</h2>
+              <p>Everything you need to know about Trendorabay membership.</p>
+            </div>
           </div>
-          <div className="faq-list">
-            {faqs.map((faq, index) => (
-              <div key={index} className={`faq-item ${openFaq === index ? 'open' : ''}`}>
-                <button className="faq-q" onClick={() => toggleFaq(index)}>
-                  {faq.q}
-                  <span className="icon">+</span>
-                </button>
-                <div className="faq-a">
-                  <p>{faq.a}</p>
-                </div>
+
+          <div className="faq-grid">
+            <details className="faq-item">
+              <summary>Can I cancel my subscription anytime?</summary>
+              <div className="faq-body">
+                <p>Yes, you can cancel your subscription at any time. Your access will continue until the end of your current billing period. No questions asked.</p>
               </div>
-            ))}
+            </details>
+            <details className="faq-item">
+              <summary>What payment methods do you accept?</summary>
+              <div className="faq-body">
+                <p>We accept M-Pesa, major debit and credit cards, and PayPal. All payments are processed securely through our payment partners.</p>
+              </div>
+            </details>
+            <details className="faq-item">
+              <summary>Is there a free trial?</summary>
+              <div className="faq-body">
+                <p>Yes! The Pro plan comes with a 7-day free trial. You can explore all features before committing to a paid subscription.</p>
+              </div>
+            </details>
+            <details className="faq-item">
+              <summary>Can I change my plan later?</summary>
+              <div className="faq-body">
+                <p>Absolutely. You can upgrade or downgrade your plan at any time from your account settings. Changes take effect immediately.</p>
+              </div>
+            </details>
+            <details className="faq-item">
+              <summary>What's the difference between monthly and yearly?</summary>
+              <div className="faq-body">
+                <p>Yearly billing gives you 20% savings compared to monthly. You get the same features and access, just at a lower overall cost.</p>
+              </div>
+            </details>
           </div>
         </div>
       </section>
 
-      {/* CTA BANNER */}
-      <section className="section" id="contact" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <div className="cta-banner">
+      {/* CTA */}
+      <section className="section" id="cta-section">
+        <div className="wrap">
+          <div className="cta">
             <div>
-              <div className="eyebrow" style={{ color: '#aaa' }}>Get featured</div>
-              <h2>Ready to get your brand in front of 85,000+ readers?</h2>
-              <p>Tell us which package you're interested in and we'll get back to you within 24 hours with next steps.</p>
+              <h2>Ready to take your creative career to the next level?</h2>
+              <p>Join thousands of African creators and businesses already building their future on Trendorabay.</p>
+              <div className="cta-actions">
+                <button className="btn btn-solid" onClick={() => document.getElementById('plans').scrollIntoView({ behavior: 'smooth' })}>Get started</button>
+                <button className="btn btn-outline" onClick={() => showToast('Opening contact form')}>Contact sales</button>
+              </div>
             </div>
-            <button className="white-btn" onClick={() => showToast('Opening contact form')}>Get in touch →</button>
+            <ul className="cta-list">
+              <li><span className="check">✓</span>7-day free trial on Pro</li>
+              <li><span className="check">✓</span>Cancel anytime</li>
+              <li><span className="check">✓</span>No hidden fees</li>
+              <li><span className="check">✓</span>24/7 support</li>
+            </ul>
           </div>
         </div>
       </section>
 
       {/* TOAST */}
-      <div className={`toast ${toast.show ? 'show' : ''}`}>{toast.message}</div>
+      <div id="toast" className={toast.show ? 'show' : ''}>{toast.message}</div>
     </main>
   );
 };

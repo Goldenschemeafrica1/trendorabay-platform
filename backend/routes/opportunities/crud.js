@@ -2,11 +2,12 @@ import express from 'express';
 import pool from '../../config/database.js';
 import { invalidateCache } from '../../middleware/cacheMiddleware.js';
 import { getImageUrl } from '../../utils/imageHelpers.js';
+import adminAuth from '../../middleware/adminAuth.js';
 
 const router = express.Router();
 
 // Create opportunity
-router.post('/', invalidateCache('cache:/api/opportunities*'), async (req, res, next) => {
+router.post('/', adminAuth, invalidateCache('cache:/api/opportunities*'), async (req, res, next) => {
   try {
     const { 
       title, 
@@ -151,7 +152,7 @@ router.post('/', invalidateCache('cache:/api/opportunities*'), async (req, res, 
 });
 
 // Update opportunity
-router.put('/:id', invalidateCache('cache:/api/opportunities*'), async (req, res, next) => {
+router.put('/:id', adminAuth, invalidateCache('cache:/api/opportunities*'), async (req, res, next) => {
   try {
     const { 
       title, 
@@ -306,7 +307,7 @@ router.put('/:id', invalidateCache('cache:/api/opportunities*'), async (req, res
 });
 
 // Delete opportunity
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query(
       'DELETE FROM opportunities WHERE id = ?',

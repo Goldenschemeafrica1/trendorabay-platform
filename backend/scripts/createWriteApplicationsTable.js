@@ -29,12 +29,9 @@ const createWriteApplicationsTable = async () => {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
     
-    console.log('write_applications table created successfully');
     
     // Display the table structure
     const [rows] = await pool.query('DESCRIBE write_applications');
-    console.log('\nwrite_applications table structure:');
-    console.log(JSON.stringify(rows, null, 2));
     
     process.exit(0);
   } catch (error) {

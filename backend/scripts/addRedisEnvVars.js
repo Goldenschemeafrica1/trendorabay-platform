@@ -22,12 +22,9 @@ try {
     // Check if Redis vars already exist
     if (!envContent.includes('REDIS_URL')) {
       fs.appendFileSync(envPath, redisVars);
-      console.log('✅ Redis configuration added to .env file');
     } else {
-      console.log('ℹ️  Redis configuration already exists in .env file');
     }
   } else {
-    console.log('❌ .env file not found');
   }
 } catch (error) {
   console.error('❌ Error updating .env file:', error.message);

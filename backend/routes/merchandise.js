@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../config/database.js';
 import { cache } from '../middleware/cacheMiddleware.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -36,7 +37,7 @@ router.get('/', cache(300), async (req, res, next) => {
     const { category, minPrice, maxPrice, search, page = 1, limit = 12 } = req.query;
     const offset = (page - 1) * limit;
     
-    let query = 'SELECT * FROM products WHERE 1=1';
+    let query = "SELECT * FROM products WHERE (status IS NULL OR status = 'active')";
     const params = [];
     
     if (category) {
@@ -156,7 +157,7 @@ router.get('/categories', cache(600), async (req, res, next) => {
 router.get('/:id', cache(300), async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT * FROM products WHERE id = ?',
+      "SELECT * FROM products WHERE id = ? AND (status IS NULL OR status = 'active')",
       [req.params.id]
     );
     if (rows.length === 0) {
@@ -237,7 +238,7 @@ router.get('/:id/related', cache(300), async (req, res, next) => {
 });
 
 // Create merchandise
-router.post('/', async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const { name, description, price, image_url, category, stock, sizes } = req.body;
     const [result] = await pool.query(
@@ -256,7 +257,7 @@ router.post('/', async (req, res, next) => {
 });
 
 // Update merchandise
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const { name, description, price, image_url, category, stock, sizes } = req.body;
     await pool.query(
@@ -276,7 +277,7 @@ router.put('/:id', async (req, res, next) => {
 });
 
 // Delete merchandise
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query('DELETE FROM products WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Merchandise deleted successfully' });

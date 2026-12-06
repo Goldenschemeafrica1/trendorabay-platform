@@ -12,6 +12,22 @@
       "destination": "https://trendorabay-platform.onrender.com/api/share/story/:slug"
     },
     {
+      "source": "/share/magazine/:slug",
+      "destination": "https://trendorabay-platform.onrender.com/api/share/magazine/:slug"
+    },
+    {
+      "source": "/share/product/:slug",
+      "destination": "https://trendorabay-platform.onrender.com/api/share/product/:slug"
+    },
+    {
+      "source": "/share/merch/:id",
+      "destination": "https://trendorabay-platform.onrender.com/api/share/merch/:id"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://trendorabay-platform.onrender.com/api/sitemap.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

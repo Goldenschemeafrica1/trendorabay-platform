@@ -17,6 +17,7 @@
   right: 0;
   z-index: 1000;
   font-family: Inter, Arial, sans-serif;
+  height: 60px;
 }
 
 .nl-container {
@@ -25,7 +26,7 @@
 }
 
 .nl-nav {
-  height: 76px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -46,8 +47,8 @@
 
 .nl-navlinks {
   display: flex;
-  gap: 24px;
-  font-size: 13px;
+  gap: 18px;
+  font-size: 11px;
   font-family: 'Inter', Arial, sans-serif;
   font-weight: 600;
 }
@@ -63,7 +64,8 @@
 }
 
 .nl-navlinks > button:hover {
-  opacity: 0.55;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .nl-nav-community-trigger {
@@ -173,7 +175,11 @@ body.dark-mode .nl-loginbtn:hover {
 }
 
 .nl-profile-avatar {
-  font-size: 18px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 .nl-profile-wrap {
@@ -182,14 +188,14 @@ body.dark-mode .nl-loginbtn:hover {
 
 .nl-profile-dropdown {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 12px);
   right: 0;
   background: #fff;
   border: 1px solid var(--nl-line);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  padding: 6px;
-  min-width: 140px;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+  min-width: 200px;
   z-index: 1000;
   animation: fadeIn 0.18s ease-out;
 }
@@ -207,43 +213,44 @@ body.dark-mode .nl-loginbtn:hover {
 
 .nl-profile-item {
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 11px;
   border-radius: 8px;
   border: none;
   background: transparent;
   color: var(--nl-ink);
   font-weight: 500;
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
 }
 
 .nl-profile-item:hover {
-  background: #f5f5f5;
-  transform: translateX(2px);
+  background: #f4efe7;
+  color: #1a1815;
 }
 
 .nl-profile-logout {
   width: 100%;
-  padding: 10px 12px;
+  padding: 9px 11px;
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #ef4444;
-  font-weight: 600;
-  font-size: 13px;
+  color: #b3403a;
+  font-weight: 500;
+  font-size: 12.5px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: all 0.18s ease;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 11px;
+  margin-top: 6px;
   border-top: 1px solid var(--nl-line);
+  padding-top: 14px;
 }
 
 .nl-profile-logout:hover {
@@ -276,6 +283,15 @@ body.dark-mode .nl-profile-logout:hover {
 body.dark-mode .nl-mobile-nav {
   background: #1f2937;
   border-color: #374151;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .nl-mobile-nav button,
+body.dark-mode .nl-mobile-theme-trigger,
+body.dark-mode .nl-mobile-theme-option,
+body.dark-mode .nl-mobile-community-item,
+body.dark-mode .nl-mobile-cart-btn {
+  color: #f7f7f5;
 }
 
 body.dark-mode .nl-mobile-nav button:hover,
@@ -294,6 +310,16 @@ body.dark-mode .nl-mobile-community-item:hover,
 body.dark-mode .nl-mobile-theme-option:hover {
   background: #374151 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+body.dark-mode .nl-search-toggle {
+  color: #000;
+}
+
+body.dark-mode .nl-menubtn {
+  background: #1f2937;
+  border-color: #374151;
+  color: #f7f7f5;
 }
 
 .nl-theme-toggle {
@@ -324,6 +350,9 @@ body.dark-mode .nl-mobile-theme-option:hover {
 
 .nl-cart-toggle {
   position: relative;
+  border: none;
+  background: transparent;
+  border-radius: 0;
 }
 
 .nl-cart-count {
@@ -343,11 +372,15 @@ body.dark-mode .nl-mobile-theme-option:hover {
 
 .nl-mobile-nav {
   background: var(--nl-card);
-  border-top: 1px solid var(--nl-line);
-  border-bottom: 1px solid var(--nl-line);
-  padding: 16px 0 20px;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--nl-line);
+  border-radius: 16px;
+  margin-top: 8px;
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
   animation: slideDown 0.3s ease-out;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 @keyframes slideDown {
@@ -506,7 +539,7 @@ body.dark-mode .nl-mobile-theme-option:hover {
 
 @media (max-width: 560px) {
   .nl-nav {
-    height: 65px;
+    height: 50px;
   }
 
   .nl-logo img {

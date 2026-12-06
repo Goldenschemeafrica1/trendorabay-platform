@@ -1,11 +1,12 @@
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import multer from 'multer';
 import { createMagicNumberFilter } from '../middleware/fileValidator.js';
 
 export function setupStaticFiles(app) {
-  const __dirname = path.dirname(new URL(import.meta.url).pathname);
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const backendUploadsPath = path.join(__dirname, '../uploads');
 
   // Ensure uploads directory exists

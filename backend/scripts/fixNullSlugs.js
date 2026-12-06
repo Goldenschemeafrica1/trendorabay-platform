@@ -3,7 +3,6 @@ import pool from '../config/database.js';
 
 async function fixNullSlugs() {
   try {
-    console.log('Checking for stories with null/empty slugs...');
 
     // Find all stories with null or empty slugs
     const [stories] = await pool.query(
@@ -11,7 +10,6 @@ async function fixNullSlugs() {
     );
 
     if (stories.length === 0) {
-      console.log('No stories with null/empty slugs found.');
       return;
     }
 

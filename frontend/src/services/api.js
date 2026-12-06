@@ -42,14 +42,12 @@ const api = axios.create({
 });
 
 if (import.meta.env.DEV) {
-  console.log('API baseURL:', api.defaults.baseURL);
 }
 
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
     if (import.meta.env.DEV) {
-      console.log('API request:', config.method.toUpperCase(), config.baseURL + config.url);
     }
 
     // Check cache for GET requests with stale-while-revalidate
@@ -59,7 +57,6 @@ api.interceptors.request.use(
 
       if (cached) {
         if (import.meta.env.DEV) {
-          console.log('Returning cached data for:', config.url);
         }
         // If data is stale, return it immediately but fetch fresh data in background
         if (cached.isStale) {
@@ -109,7 +106,6 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
     if (import.meta.env.DEV) {
-      console.log('API response received:', response.config.url, response.status);
     }
     // Cache successful GET responses (skip if this was a background refresh)
     if (response.config.method === 'get' && response.status === 200 && !response.cached && !response.config.skipCache) {
@@ -161,7 +157,6 @@ export const apiRequest = {
     const cacheKey = getCacheKey(url, config.params);
 
     if (import.meta.env.DEV) {
-      console.log('apiRequest.get called with URL:', url, 'config:', config);
     }
 
     // Temporarily disable request deduplication to debug hanging requests

@@ -7,24 +7,28 @@ import 'react-toastify/dist/ReactToastify.css';
 import { Analytics } from '@vercel/analytics/react';
 import ReactGA from 'react-ga4';
 import api from './services/api';
+import useSEO from './hooks/useSEO';
+import { getRouteSEO } from './utils/seoConfig';
 
 // Layout Components
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import ThemeToggle from './components/ThemeToggle';
 import './App.css';
 
 // Page Components
 import LandingPage from './pages/LandingPage/LandingPage';
-import StorePage from './pages/StorePage/StorePage';
-import ProductDetailPage from './pages/StorePage/ProductDetailPage';
+import MarketplacePage from './pages/StorePage/MarketplacePage';
 import CartPage from './pages/StorePage/CartPage';
+import SellerStorePage from './pages/SellerStorePage/SellerStorePage';
 import CheckoutPage from './pages/CheckoutPage/CheckoutPage';
 import CheckoutSuccessPage from './pages/CheckoutPage/CheckoutSuccessPage';
+import SellerRegistrationPage from './pages/SellerRegistrationPage/SellerRegistrationPage';
+import CreatorRegistrationPage from './pages/CreatorRegistrationPage/CreatorRegistrationPage';
 import EventsPage from './components/events/EventsPage';
 import OpportunitiesPage from './components/opportunities/OpportunitiesPage';
 import AboutPage from './pages/AboutPage/AboutPage';
-import MissionPage from './pages/MissionPage/MissionPage';
 import ContactPage from './pages/ContactPage/ContactPage';
 import WritersPage from './pages/WritersPage/WritersPage';
 import SearchPage from './pages/SearchPage/SearchPage';
@@ -39,6 +43,7 @@ import DonatePage from './pages/DonatePage/DonatePage';
 import OrdersPage from './pages/OrdersPage/OrdersPage';
 import SettingsPage from './pages/SettingsPage/SettingsPage';
 import ProfilePage from './pages/ProfilePage/ProfilePage';
+import DashboardPage from './pages/DashboardPage/DashboardPage';
 import GalleryPage from './pages/GalleryPage/GalleryPage';
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
 import MagazineDetailPage from './pages/MagazinesPage/MagazineDetailPage';
@@ -47,8 +52,16 @@ import StoriesPage from './pages/StoriesPage/StoriesPage';
 import StoryDetailPage from './pages/StoryDetailPage/StoryDetailPage';
 import MusicPage from './pages/MusicPage/MusicPage';
 import CommunityPage from './pages/CommunityPage/CommunityPage';
+import CommunityDetailPage from './pages/CommunityPage/CommunityDetailPage';
 import OpportunityDetailPage from './pages/OpportunityDetailPage/OpportunityDetailPage';
 import InnovationPage from './pages/InnovationPage/InnovationPage';
+import BusinessPage from './pages/BusinessPage/BusinessPage';
+import BusinessDetailPage from './pages/BusinessPage/BusinessDetailPage';
+import CreatorDetailPage from './pages/BusinessPage/CreatorDetailPage';
+import ServiceDetailPage from './pages/BusinessPage/ServiceDetailPage';
+import CategoryDetailPage from './pages/BusinessPage/CategoryDetailPage';
+import CreatorsPage from './pages/CreatorsPage/CreatorsPage';
+import ProductDetailPage from './pages/ProductDetailPage/ProductDetailPage';
 
 // Redirects copied share links (/share/story/:slug) to the real story page.
 // Fallback for when the CDN rewrite to the OG share endpoint isn't active.
@@ -60,7 +73,13 @@ const ShareStoryRedirect = () => {
 function App() {
   const location = useLocation();
   const { theme } = useSelector(state => state.ui);
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/signup' || location.pathname === '/forgot-password';
   const { isDrawerOpen } = useSelector(state => state.cart);
+
+  // Route-level SEO: title, description, canonical, OG/Twitter, robots.
+  // Detail pages override these with real content once data loads.
+  const routeSEO = getRouteSEO(location.pathname);
+  useSEO({ ...routeSEO, path: location.pathname });
 
   // Initialize Google Analytics
   useEffect(() => {
@@ -108,13 +127,14 @@ function App() {
   }, []);
 
   // Apply dark mode class to body based on theme state
+  // Auth pages always render in light mode
   useEffect(() => {
-    if (theme === 'dark') {
+    if (theme === 'dark' && !isAuthPage) {
       document.body.classList.add('dark-mode');
     } else {
       document.body.classList.remove('dark-mode');
     }
-  }, [theme]);
+  }, [theme, isAuthPage]);
 
   // Track page views for analytics
   useEffect(() => {
@@ -209,13 +229,16 @@ function App() {
         toastClassName="african-toast"
       />
 
-      {/* Main Header - Hidden on auth, terms, privacy, forgot-password, and opportunity detail pages */}
-      {location.pathname !== '/login' && location.pathname !== '/signup' && location.pathname !== '/terms' && location.pathname !== '/privacy' && location.pathname !== '/forgot-password' && !location.pathname.startsWith('/opportunities/') && <Header hideThemeToggle={true} />}
+      {/* Main Header - Hidden on auth, terms, privacy, forgot-password, dashboard, and opportunity detail pages */}
+      {location.pathname !== '/login' && location.pathname !== '/signup' && location.pathname !== '/terms' && location.pathname !== '/privacy' && location.pathname !== '/forgot-password' && location.pathname !== '/dashboard' && !location.pathname.startsWith('/opportunities/') && <Header hideThemeToggle={true} />}
 
 
 
       {/* Shopping Cart Drawer (Slides from right) */}
       <CartDrawer />
+
+      {/* Floating dark-mode toggle — hidden on auth pages (always light mode) */}
+      {!isAuthPage && <ThemeToggle />}
 
 
       {/* Main Content Area */}
@@ -225,15 +248,19 @@ function App() {
 
 
         {/* Merchandise Routes */}
-        <Route path="/merchandise" element={<StorePage />} />
-        <Route path="/store" element={<StorePage />} />
-        <Route path="/merchandise/:id" element={<ProductDetailPage />} />
+        <Route path="/merchandise" element={<MarketplacePage />} />
+        <Route path="/marketplace" element={<MarketplacePage />} />
+        <Route path="/store" element={<Navigate to="/marketplace" replace />} />
+        <Route path="/store/:slug" element={<SellerStorePage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/checkout/success" element={<CheckoutSuccessPage />} />
+        <Route path="/seller-registration" element={<SellerRegistrationPage />} />
+        <Route path="/creator-registration" element={<CreatorRegistrationPage />} />
 
         {/* Community Routes */}
         <Route path="/communities" element={<CommunityPage />} />
+        <Route path="/community/:id" element={<CommunityDetailPage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/opportunities" element={<OpportunitiesPage />} />
         <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
@@ -241,7 +268,6 @@ function App() {
 
         {/* Information Pages */}
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/mission" element={<MissionPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/writers" element={<WritersPage />} />
         <Route path="/innovation" element={<InnovationPage />} />
@@ -258,10 +284,17 @@ function App() {
 
         {/* User Account Pages */}
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/settings" element={<SettingsPage />} />
 
         {/* Business Pages */}
+        <Route path="/business" element={<BusinessPage />} />
+        <Route path="/business/:id" element={<BusinessDetailPage />} />
+        <Route path="/creator/:id" element={<CreatorDetailPage />} />
+        <Route path="/service/:id" element={<ServiceDetailPage />} />
+        <Route path="/category/:category" element={<CategoryDetailPage />} />
+        <Route path="/creators" element={<CreatorsPage />} />
         <Route path="/advertise" element={<AdvertisePage />} />
         <Route path="/subscribe" element={<SubscribePage />} />
         <Route path="/donate" element={<DonatePage />} />
@@ -278,12 +311,16 @@ function App() {
         <Route path="/stories/:slug" element={<StoryDetailPage />} />
         <Route path="/share/story/:slug" element={<ShareStoryRedirect />} />
 
+        {/* Product detail pages (public, indexable) */}
+        <Route path="/product/:slug" element={<ProductDetailPage kind="listing" />} />
+        <Route path="/merch/:id" element={<ProductDetailPage kind="merch" />} />
+
         {/* 404 Page */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
-      {/* Footer - Hidden on login, signup, settings, cart, orders, contributors, stories, magazines, writers, partner, advertise, events, podcast detail, author detail, terms, privacy, search, forgot-password, opportunity detail, and community pages */}
-      {location.pathname !== '/login' && location.pathname !== '/signup' && location.pathname !== '/settings' && location.pathname !== '/cart' && location.pathname !== '/orders' && !location.pathname.match(/^\/community\/contributors/) && !location.pathname.startsWith('/stories') && !location.pathname.startsWith('/magazines') && location.pathname !== '/writers' && location.pathname !== '/partner' && location.pathname !== '/partner-with-us' && location.pathname !== '/advertise' && location.pathname !== '/events' && location.pathname !== '/community/music' && !location.pathname.match(/^\/podcast\/\d+/) && !location.pathname.startsWith('/author') && location.pathname !== '/terms' && location.pathname !== '/privacy' && location.pathname !== '/search' && location.pathname !== '/forgot-password' && !location.pathname.startsWith('/opportunities/') && !location.pathname.startsWith('/communities') && <Footer />}
+      {/* Footer - Hidden on login, signup, settings, cart, orders, dashboard, contributors, magazines, writers, partner, advertise, events, podcast detail, author detail, terms, privacy, search, forgot-password, opportunity detail, and community pages */}
+      {location.pathname !== '/login' && location.pathname !== '/signup' && location.pathname !== '/settings' && location.pathname !== '/cart' && location.pathname !== '/orders' && location.pathname !== '/dashboard' && !location.pathname.match(/^\/community\/contributors/) && !location.pathname.startsWith('/magazines') && location.pathname !== '/advertise' && location.pathname !== '/events' && location.pathname !== '/community/music' && !location.pathname.match(/^\/podcast\/\d+/) && !location.pathname.startsWith('/author') && location.pathname !== '/terms' && location.pathname !== '/privacy' && location.pathname !== '/search' && location.pathname !== '/forgot-password' && !location.pathname.startsWith('/opportunities/') && !location.pathname.startsWith('/communities') && !location.pathname.match(/^\/community\/\d+$/) && <Footer />}
 
       {/* Quick View Modal (can be added here) */}
       {/* <QuickViewModal /> */}

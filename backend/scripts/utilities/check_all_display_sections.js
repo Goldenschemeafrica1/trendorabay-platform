@@ -6,7 +6,6 @@ async function checkAllDisplaySections() {
       'SELECT DISTINCT display_section FROM stories'
     );
 
-    console.log('All display_section values in database:');
     rows.forEach(row => {
       console.log(`- ${row.display_section}`);
     });

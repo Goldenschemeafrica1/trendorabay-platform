@@ -20,12 +20,12 @@ export const StoryService = {
     );
     
     const data = {
-      featuredStories: results[0][0].map(transformStory),
-      horizontalStories: results[1][0].map(transformStory),
-      mustReadStories: results[2][0].map(transformStory),
-      textOnlyStories: results[3][0].map(transformStory),
-      innovationStories: results[4][0].map(transformStory),
-      latestStories: results[5][0].map(transformStory)
+      featuredStories: (results[0][0] || []).map(transformStory),
+      horizontalStories: (results[1][0] || []).map(transformStory),
+      mustReadStories: (results[2][0] || []).map(transformStory),
+      textOnlyStories: (results[3][0] || []).map(transformStory),
+      innovationStories: (results[4][0] || []).map(transformStory),
+      latestStories: (results[5][0] || []).map(transformStory)
     };
 
     await cacheSet(cacheKey, data, 300); // Cache for 5 minutes
@@ -33,7 +33,7 @@ export const StoryService = {
   },
 
   async getStories(filters = {}) {
-    const { category, author, search, page = 1, limit = 12, featured, status } = filters;
+    const { category, author, search, page = 1, limit = 12, featured, status, display_section } = filters;
     const offset = (page - 1) * limit;
 
     let countQuery = 'SELECT COUNT(*) as total FROM stories s WHERE 1=1';
@@ -57,6 +57,10 @@ export const StoryService = {
     if (status) {
       countQuery += ' AND s.status = ?';
       countParams.push(status);
+    }
+    if (display_section) {
+      countQuery += ' AND s.display_section = ?';
+      countParams.push(display_section);
     }
 
     const [countResult] = await pool.query(countQuery, countParams);
@@ -91,6 +95,10 @@ export const StoryService = {
     if (status) {
       query += ' AND s.status = ?';
       params.push(status);
+    }
+    if (display_section) {
+      query += ' AND s.display_section = ?';
+      params.push(display_section);
     }
 
     query += ' ORDER BY s.created_at DESC LIMIT ? OFFSET ?';
@@ -279,9 +287,11 @@ export const StoryService = {
       return null;
     }
     
+    // Keep slug immutable once created so shared links stay valid;
+    // only generate one if the existing slug is missing
     let slug = current[0].slug;
-    if (title && title !== current[0].title) {
-      let newSlug = generateSlug(title, Date.now());
+    if (!slug) {
+      let newSlug = generateSlug(title || current[0].title, Date.now());
       
       let counter = 1;
       let originalSlug = newSlug;

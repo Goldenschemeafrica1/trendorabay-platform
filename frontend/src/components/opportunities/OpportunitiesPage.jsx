@@ -1,64 +1,30 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import opportunityService from '../../services/opportunityService';
+import OpportunitiesPageSkeleton from './OpportunitiesPageSkeleton';
 import './OpportunitiesPage.css';
 
 const OpportunitiesPage = () => {
   const navigate = useNavigate();
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeFilter, setActiveFilter] = useState('All');
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [workTypes, setWorkTypes] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeType, setActiveType] = useState('all');
   const [saved, setSaved] = useState(new Set());
   const [toast, setToast] = useState({ show: false, message: '' });
-  const [showSubmitForm, setShowSubmitForm] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [filters, setFilters] = useState(['All', 'Jobs', 'Internships', 'Scholarships', 'Grants', 'Fellowships', 'Competitions', 'Events', 'Training', 'Courses', 'Volunteering']);
-  const [formData, setFormData] = useState({
-    title: '',
-    organization_name: '',
-    category: '',
-    work_type: '',
-    opportunity_type: 'free',
-    application_url: '',
-    deadline: '',
-    short_description: '',
-    description: '',
-    location: '',
-    country: '',
-    remote: false,
-    contact_email: '',
-    contact_name: ''
-  });
+  const [showPostModal, setShowPostModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+  const [selectedOpp, setSelectedOpp] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
       const startTime = Date.now();
       try {
-        const [oppResponse, workTypesResponse, categoriesResponse] = await Promise.all([
-          opportunityService.getOpportunities({ limit: 50 }),
-          opportunityService.getWorkTypes(),
-          opportunityService.getCategories()
-        ]);
+        const oppResponse = await opportunityService.getOpportunities({ limit: 50 });
         setOpportunities(oppResponse.data || []);
-        const workTypes = workTypesResponse.data || [];
-        const categories = categoriesResponse.data || [];
-        setWorkTypes(workTypes);
-        setCategories(categories);
-        // Set filters from API response with 'All' prepended
-        setFilters(['All', ...workTypes]);
       } catch (error) {
         console.error('Failed to fetch data:', error);
         setOpportunities([]);
-        setWorkTypes([]);
-        setCategories([]);
-        // Fallback to default work types if API fails
-        setFilters(['All', 'Jobs', 'Internships', 'Scholarships', 'Grants', 'Fellowships', 'Competitions', 'Events', 'Training', 'Courses', 'Volunteering']);
       } finally {
-        // Ensure minimum loading time of 800ms
         const elapsed = Date.now() - startTime;
         const remainingTime = Math.max(0, 800 - elapsed);
         setTimeout(() => setLoading(false), remainingTime);
@@ -70,16 +36,16 @@ const OpportunitiesPage = () => {
 
   const showToast = (msg) => {
     setToast({ show: true, message: msg });
-    setTimeout(() => setToast({ show: false, message: '' }), 2200);
+    setTimeout(() => setToast({ show: false, message: '' }), 2800);
   };
 
-  const toggleSave = (title) => {
+  const toggleSave = (id) => {
     const newSaved = new Set(saved);
-    if (newSaved.has(title)) {
-      newSaved.delete(title);
+    if (newSaved.has(id)) {
+      newSaved.delete(id);
       showToast('Removed from saved');
     } else {
-      newSaved.add(title);
+      newSaved.add(id);
       showToast('Saved opportunity');
     }
     setSaved(newSaved);
@@ -87,561 +53,466 @@ const OpportunitiesPage = () => {
 
   const getTypeClass = (type) => {
     const typeLower = type?.toLowerCase() || '';
-    if (typeLower === 'jobs' || typeLower === 'job') return 'job';
-    if (typeLower === 'internships' || typeLower === 'internship') return 'internship';
-    if (typeLower === 'scholarships' || typeLower === 'scholarship') return 'scholarship';
-    if (typeLower === 'grants' || typeLower === 'grant') return 'grant';
-    if (typeLower === 'fellowships' || typeLower === 'fellowship') return 'fellowship';
-    if (typeLower === 'competitions' || typeLower === 'competition') return 'competition';
-    if (typeLower === 'events' || typeLower === 'event') return 'event';
-    if (typeLower === 'training') return 'training';
-    if (typeLower === 'courses' || typeLower === 'course') return 'course';
-    if (typeLower === 'volunteering' || typeLower === 'volunteer') return 'volunteering';
-    return '';
+    if (typeLower === 'freelance') return 'accent';
+    if (typeLower === 'job' || typeLower === 'jobs') return 'blue';
+    if (typeLower === 'grant' || typeLower === 'grants') return 'green';
+    if (typeLower === 'competition' || typeLower === 'competitions') return 'amber';
+    if (typeLower === 'residency' || typeLower === 'residencies') return 'plum';
+    if (typeLower === 'collaboration' || typeLower === 'collaborations') return 'grey';
+    if (typeLower === 'mentorship' || typeLower === 'mentorships') return 'teal';
+    return 'grey';
+  };
+
+  const daysAgo = (dateStr) => {
+    if (!dateStr) return 0;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 0;
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  };
+
+  const daysUntil = (dateStr) => {
+    if (!dateStr) return null;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return null;
+    return Math.ceil((d.getTime() - Date.now()) / 86400000);
+  };
+
+  const getDeadlineClass = (days) => {
+    if (days <= 5) return 'urgent';
+    if (days <= 10) return 'soon';
+    return 'normal';
+  };
+
+  const getDeadlineBadge = (days) => {
+    if (days === null) return <span className="deadline normal">No deadline</span>;
+    if (days <= 0) return <span className="deadline urgent">Closed</span>;
+    if (days <= 5) return <span className="deadline urgent">Closing in {days}d</span>;
+    if (days <= 10) return <span className="deadline soon">{days} days left</span>;
+    return <span className="deadline normal">{days} days left</span>;
+  };
+
+  const getPostedText = (days) => {
+    if (days === 0) return 'today';
+    if (days === 1) return '1 day ago';
+    return `${days} days ago`;
+  };
+
+  const getSkills = (opp) => {
+    const raw = opp.skills || opp.tags;
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === 'string' && raw) return raw.split(',').map(t => t.trim()).filter(Boolean);
+    return [];
   };
 
   const getFilteredOpportunities = () => {
-    const query = searchQuery.toLowerCase().trim();
     return opportunities.filter(o => {
-      // Filter by work type (Jobs, Internships, etc.)
-      const matchesWorkType = activeFilter === 'All' ||
-        o.work_type?.toLowerCase() === activeFilter.toLowerCase() ||
-        o.category?.toLowerCase() === activeFilter.toLowerCase();
-
-      // Filter by category (industry/sector)
-      const matchesCategory = activeCategory === 'All' ||
-        o.category === activeCategory;
-
-      const haystack = (
-        (o.title || '') + ' ' +
-        (o.organization_name || '') + ' ' +
-        (o.short_description || '') +
-        (o.description || '') +
-        (o.location || '') +
-        (o.country || '')
-      ).toLowerCase();
-
-      const matchesQuery = !query || haystack.includes(query);
-      return matchesWorkType && matchesCategory && matchesQuery;
+      const type = o.work_type || o.opportunity_type || o.category || '';
+      return activeType === 'all' || type.toLowerCase() === activeType.toLowerCase();
     });
   };
 
-  const scrollToListings = () => {
-    document.getElementById('listings')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const handleOpportunityClick = (opp) => {
+  const handleOppClick = (opp) => {
     navigate(`/opportunities/${opp.id}`);
   };
 
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
-
-  const handleSubmitOpportunity = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-
-    try {
-      // Generate slug from title
-      const slug = formData.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '');
-
-      const opportunityData = {
-        ...formData,
-        slug,
-        status: 'draft',
-        featured: false,
-        // Map work_type to category for backward compatibility
-        category: formData.work_type || formData.category
-      };
-
-      await opportunityService.createOpportunity(opportunityData);
-      showToast('Opportunity submitted successfully!');
-      setShowSubmitForm(false);
-      setFormData({
-        title: '',
-        organization_name: '',
-        category: '',
-        work_type: '',
-        opportunity_type: 'free',
-        application_url: '',
-        deadline: '',
-        short_description: '',
-        description: '',
-        location: '',
-        country: '',
-        remote: false,
-        contact_email: '',
-        contact_name: ''
-      });
-
-      // Refresh opportunities list
-      const oppResponse = await opportunityService.getOpportunities({ limit: 50 });
-      setOpportunities(oppResponse.data || []);
-    } catch (error) {
-      console.error('Error submitting opportunity:', error);
-      showToast('Failed to submit opportunity. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const filtered = getFilteredOpportunities();
+  const featured = filtered.filter(o => o.featured).slice(0, 3);
 
   if (loading) {
-    return (
-      <main className="opportunities-page">
-        {/* HERO SKELETON */}
-        <section className="hero">
-          <div className="container hero-grid">
-            <div>
-              <div className="eyebrow skeleton-text"></div>
-              <h1 className="skeleton-text"></h1>
-              <p className="skeleton-text"></p>
-              <div className="hero-cta">
-                <div className="dark-btn skeleton-button"></div>
-                <div className="light-btn skeleton-button"></div>
-              </div>
-            </div>
-            <div className="hero-art">
-              <div className="tile ta skeleton-image"></div>
-              <div className="tile tb skeleton-image"></div>
-              <div className="tile tc skeleton-image"></div>
-            </div>
-          </div>
-        </section>
-
-        {/* LISTINGS SKELETON */}
-        <section className="section" id="listings">
-          <div className="container">
-            {/* Work Type Filters Skeleton */}
-            <div className="filters">
-              <span className="filter-label skeleton-text"></span>
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="filter skeleton-filter"></div>
-              ))}
-            </div>
-
-            {/* Category Filters Skeleton */}
-            <div className="filters category-filters">
-              <span className="filter-label skeleton-text"></span>
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="filter skeleton-filter"></div>
-              ))}
-            </div>
-
-            {/* Search Skeleton */}
-            <div className="search skeleton-input"></div>
-
-            {/* Grid Skeleton */}
-            <div className="opps-grid">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <article key={i} className="opp-card skeleton-card">
-                  <div className="opp-header">
-                    <span className="type skeleton-text"></span>
-                    <div className="save skeleton-icon"></div>
-                  </div>
-                  <h3 className="skeleton-text"></h3>
-                  <p className="org skeleton-text"></p>
-                  <div className="meta">
-                    <span className="location skeleton-text"></span>
-                    <span className="date skeleton-text"></span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-    );
+    return <OpportunitiesPageSkeleton />;
   }
 
   return (
-    <main className="opportunities-page">
-      {/* HERO */}
+    <div className="opportunities-page">
+      {/* Hero */}
       <section className="hero">
-        <div className="container hero-grid">
+        <div className="hero-grid">
           <div>
-            <div className="eyebrow">Opportunities</div>
-            <h1>Find work. Fund ideas. <em>Build your future.</em></h1>
-            <p>Jobs, internships, scholarships, grants, fellowships, competitions, events, training, courses and volunteering opportunities from across Africa's creative, agricultural, tech and business communities. Curated for creators, entrepreneurs and community members on Trendorabay.</p>
+            <div className="eyebrow">Opportunities · Africa</div>
+            <h1>Find your next <em>big break.</em></h1>
+            <p>Client briefs, jobs, freelance retainers, grants, competitions, residencies, collaborations and mentorships — curated for Africa's creative community. Apply, get shortlisted, get funded.</p>
             <div className="hero-cta">
-              <button className="dark-btn" onClick={scrollToListings}>Browse opportunities</button>
-              <button className="light-btn" onClick={() => setShowSubmitForm(true)}>Post an opportunity</button>
+              <button className="dark-btn" onClick={() => document.getElementById('browse').scrollIntoView({ behavior: 'smooth' })}>Browse Opportunities</button>
+              <button className="light-btn" onClick={() => setShowPostModal(true)}>Post an Opportunity</button>
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=700&q=85" alt="Team working" /></div>
-            <div className="tile tb"><img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=85" alt="Creator" /></div>
-            <div className="tile tc"><img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=600&q=85" alt="Meeting" /></div>
+            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>
 
-      {/* LISTINGS */}
-      <section className="section" id="listings">
-        <div className="container">
-          {/* Work Type Filters */}
-          <div className="filters">
-            <span className="filter-label">Work Type:</span>
-            {filters.map(filter => (
-              <button
-                key={filter}
-                className={`filter ${activeFilter === filter ? 'active' : ''}`}
-                onClick={() => setActiveFilter(filter)}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-
-          {/* Category Filters */}
-          {categories.length > 0 && (
-            <div className="filters category-filters">
-              <span className="filter-label">Category:</span>
-              <button
-                className={`filter ${activeCategory === 'All' ? 'active' : ''}`}
-                onClick={() => setActiveCategory('All')}
-              >
-                All
-              </button>
-              {categories.map(category => (
-                <button
-                  key={category}
-                  className={`filter ${activeCategory === category ? 'active' : ''}`}
-                  onClick={() => setActiveCategory(category)}
-                >
-                  {category}
-                </button>
-              ))}
+      {/* Featured */}
+      <section className="section" id="featured">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-sub">
+              <span className="eyebrow">Featured</span>
+              <h2 style={{marginTop: '11px'}}>Opportunities to Watch</h2>
+              <p>Hand-picked, high-value opportunities with deadlines approaching — grants, competitions and roles worth applying for.</p>
             </div>
-          )}
-
-          {/* Search */}
-          <div className="search">
-            <span style={{ paddingLeft: '13px' }}>⌕</span>
-            <input
-              placeholder="Search opportunities, organizations, keywords..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')}>✕</button>
-            )}
           </div>
-
-          {/* Grid */}
-          <div className="opps-grid">
-            {filtered.length === 0 ? (
-              <div className="empty">
-                <strong>No opportunities found.</strong>
-                Try a different filter or search keyword.
-              </div>
-            ) : (
-              filtered.map((opp, index) => {
-                const isSaved = saved.has(opp.title);
-                const typeLabel = opp.work_type || opp.category || 'Jobs';
-                return (
-                  <article
-                    key={opp.id || index}
-                    className="opp"
-                    onClick={() => handleOpportunityClick(opp)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <div className="opp-top">
-                      <span className={`opp-type ${getTypeClass(typeLabel)}`}>{typeLabel}</span>
-                      <button
-                        className={`opp-close ${isSaved ? 'saved' : ''}`}
-                        title="Save"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleSave(opp.title);
-                        }}
-                      >
-                        {isSaved ? '♥' : '♡'}
-                      </button>
-                    </div>
-                    <h3>{opp.title}</h3>
-                    <p className="opp-org">{opp.organization_name} • {opp.location || opp.country || 'Location'}</p>
-                    <p className="opp-desc">{opp.short_description || opp.description}</p>
-                    <div className="opp-meta">
-                      <span>{opp.salary || 'Competitive'}</span>
-                      {opp.remote === 1 && <span>Remote</span>}
-                    </div>
-                    <div className="opp-actions">
-                      <button
-                        className="opp-apply"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (opp.application_url) {
-                            window.open(opp.application_url, '_blank');
-                          } else {
-                            showToast('Application started: ' + opp.title);
-                          }
-                        }}
-                      >
-                        Apply now
-                      </button>
-                      <button
-                        className="opp-save"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          showToast('Share: ' + opp.title);
-                        }}
-                      >
-                        Share
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            )}
+          <div className="featured-grid">
+            {featured.map((opp, index) => {
+              const postedDays = daysAgo(opp.created_at || opp.posted_at || opp.application_open_date);
+              const deadlineDays = daysUntil(opp.deadline || opp.expires_at || opp.application_deadline);
+              const applicants = opp.applicants ?? opp.application_count;
+              return (
+              <article key={index} className="opcard featured" onClick={() => handleOppClick(opp)}>
+                <div className="op-top">
+                  <div className={`blogo bl-${(index % 8) + 1}`}>{opp.organization_name?.substring(0, 2).toUpperCase() || 'OR'}</div>
+                  <div className="op-org">
+                    <div className="op-org-name">{opp.organization_name} <svg className="tick" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+                    <div className="op-org-meta">Posted {getPostedText(postedDays)}</div>
+                  </div>
+                  {getDeadlineBadge(deadlineDays)}
+                </div>
+                <div className="op-badges">
+                  <span className={`cat-badge ${getTypeClass(opp.work_type || opp.opportunity_type || opp.category)}`}>{opp.work_type || opp.opportunity_type || opp.category || 'Opportunity'}</span>
+                  {opp.remote === 1 && <span className="mini-badge remote">Remote</span>}
+                  {postedDays <= 2 && <span className="mini-badge new">New</span>}
+                </div>
+                <h3 className="op-title">{opp.title}</h3>
+                <div className="op-loc">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  {opp.location || 'Remote'}
+                  {applicants != null && (
+                    <>
+                      <span className="dot"></span>
+                      {applicants} applied
+                    </>
+                  )}
+                </div>
+                <p className="op-desc">{opp.short_description || opp.description}</p>
+                {getSkills(opp).length > 0 && (
+                  <div className="op-skills">
+                    {getSkills(opp).slice(0, 3).map((skill, i) => (
+                      <span key={i} className="tag">{skill}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="op-foot">
+                  <div className="op-budget">
+                    <small>Budget / Prize</small>
+                    <strong>{opp.salary || 'Competitive'}</strong>
+                  </div>
+                  <div className="op-actions">
+                    <button 
+                      className={`save-btn ${saved.has(opp.id) ? 'saved' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); toggleSave(opp.id); }}
+                      aria-label="Save"
+                    >
+                      <svg viewBox="0 0 24 24" fill={saved.has(opp.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+                    </button>
+                    <button className="btn btn-solid btn-sm" onClick={(e) => { e.stopPropagation(); showToast('Apply: ' + opp.title); }}>Apply</button>
+                  </div>
+                </div>
+              </article>
+            )})}
           </div>
         </div>
       </section>
 
-      {/* CTA BANNER */}
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <div className="cta-banner">
+      {/* Browse All */}
+      <section className="section alt" id="browse">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-sub">
+              <span className="eyebrow">All Opportunities</span>
+              <h2 style={{marginTop: '11px'}}>Browse Everything</h2>
+              <p>Filter by type, location, remote availability and urgency. Every opportunity shows its deadline, budget and requirements up front.</p>
+            </div>
+          </div>
+
+          <div className="chips">
+            <span className="chip-label">Type</span>
+            <button className={`chip ${activeType === 'all' ? 'active' : ''}`} onClick={() => setActiveType('all')}>All</button>
+            <button className={`chip ${activeType === 'freelance' ? 'active' : ''}`} onClick={() => setActiveType('freelance')}><span className="dot accent"></span>Freelance</button>
+            <button className={`chip ${activeType === 'job' ? 'active' : ''}`} onClick={() => setActiveType('job')}><span className="dot blue"></span>Jobs</button>
+            <button className={`chip ${activeType === 'grant' ? 'active' : ''}`} onClick={() => setActiveType('grant')}><span className="dot green"></span>Grants</button>
+            <button className={`chip ${activeType === 'competition' ? 'active' : ''}`} onClick={() => setActiveType('competition')}><span className="dot amber"></span>Competitions</button>
+            <button className={`chip ${activeType === 'residency' ? 'active' : ''}`} onClick={() => setActiveType('residency')}><span className="dot plum"></span>Residencies</button>
+            <button className={`chip ${activeType === 'collaboration' ? 'active' : ''}`} onClick={() => setActiveType('collaboration')}><span className="dot grey"></span>Collaborations</button>
+            <button className={`chip ${activeType === 'mentorship' ? 'active' : ''}`} onClick={() => setActiveType('mentorship')}><span className="dot teal"></span>Mentorships</button>
+          </div>
+
+          <div className="filter-bar">
+            <div className="field">
+              <label>Search</label>
+              <input type="text" placeholder="Title, org, skill or keyword" />
+            </div>
+            <div className="field">
+              <label>Location</label>
+              <select>
+                <option value="all">Anywhere</option>
+                <option>Nairobi</option>
+                <option>Lagos</option>
+                <option>Accra</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Deadline</label>
+              <select>
+                <option value="all">Any deadline</option>
+                <option value="urgent">Closing in 5 days</option>
+                <option value="week">Closing in 7 days</option>
+                <option value="month">Closing in 30 days</option>
+              </select>
+            </div>
+            <div className="field">
+              <label>Sort by</label>
+              <select>
+                <option value="deadline">Deadline: Soonest</option>
+                <option value="newest">Newest</option>
+                <option value="budget">Highest budget</option>
+                <option value="applicants">Fewest applicants</option>
+              </select>
+            </div>
+            <button className="btn btn-outline">Reset</button>
+          </div>
+
+          <div className="filter-toggles">
+            <label className="switch">
+              <input type="checkbox" />
+              <span className="track"></span>
+              Remote only
+            </label>
+            <label className="switch">
+              <input type="checkbox" />
+              <span className="track"></span>
+              Featured only
+            </label>
+            <label className="switch">
+              <input type="checkbox" />
+              <span className="track"></span>
+              Verified orgs only
+            </label>
+          </div>
+
+          <div className="results-head">
+            <p><b>{filtered.length}</b> opportunities found</p>
+          </div>
+
+          <div className="opp-grid">
+            {filtered.map((opp, index) => {
+              const postedDays = daysAgo(opp.created_at || opp.posted_at || opp.application_open_date);
+              const deadlineDays = daysUntil(opp.deadline || opp.expires_at || opp.application_deadline);
+              const applicants = opp.applicants ?? opp.application_count;
+              return (
+              <article key={index} className="opcard" onClick={() => handleOppClick(opp)}>
+                <div className="op-top">
+                  <div className={`blogo bl-${(index % 8) + 1}`}>{opp.organization_name?.substring(0, 2).toUpperCase() || 'OR'}</div>
+                  <div className="op-org">
+                    <div className="op-org-name">{opp.organization_name} {opp.verified && <svg className="tick" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>}</div>
+                    <div className="op-org-meta">Posted {getPostedText(postedDays)}</div>
+                  </div>
+                  {getDeadlineBadge(deadlineDays)}
+                </div>
+                <div className="op-badges">
+                  <span className={`cat-badge ${getTypeClass(opp.work_type || opp.opportunity_type || opp.category)}`}>{opp.work_type || opp.opportunity_type || opp.category || 'Opportunity'}</span>
+                  {opp.remote === 1 && <span className="mini-badge remote">Remote</span>}
+                  {postedDays <= 2 && <span className="mini-badge new">New</span>}
+                </div>
+                <h3 className="op-title">{opp.title}</h3>
+                <div className="op-loc">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s7-6.1 7-11a7 7 0 10-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  {opp.location || 'Remote'}
+                  {applicants != null && (
+                    <>
+                      <span className="dot"></span>
+                      {applicants} applied
+                    </>
+                  )}
+                </div>
+                <p className="op-desc">{opp.short_description || opp.description}</p>
+                {getSkills(opp).length > 0 && (
+                  <div className="op-skills">
+                    {getSkills(opp).slice(0, 3).map((skill, i) => (
+                      <span key={i} className="tag">{skill}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="op-foot">
+                  <div className="op-budget">
+                    <small>Budget / Prize</small>
+                    <strong>{opp.salary || 'Competitive'}</strong>
+                  </div>
+                  <div className="op-actions">
+                    <button 
+                      className={`save-btn ${saved.has(opp.id) ? 'saved' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); toggleSave(opp.id); }}
+                      aria-label="Save"
+                    >
+                      <svg viewBox="0 0 24 24" fill={saved.has(opp.id) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>
+                    </button>
+                    <button className="btn btn-solid btn-sm" onClick={(e) => { e.stopPropagation(); showToast('Apply: ' + opp.title); }}>Apply</button>
+                  </div>
+                </div>
+              </article>
+            )})}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="section" id="how">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-sub">
+              <span className="eyebrow">How It Works</span>
+              <h2 style={{marginTop: '11px'}}>From Discovery to Offer</h2>
+              <p>Three steps from browsing to getting the yes — with your portfolio doing the talking.</p>
+            </div>
+          </div>
+          <div className="steps">
+            <div className="step">
+              <div className="step-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              </div>
+              <h4>Discover</h4>
+              <p>Filter by type, location and deadline. Every listing shows the budget, requirements and how many people have applied.</p>
+            </div>
+            <div className="step">
+              <div className="step-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg>
+              </div>
+              <h4>Apply</h4>
+              <p>Apply with your Trendorabay portfolio. No CV uploads, no re-typing your experience — your work speaks first.</p>
+            </div>
+            <div className="step">
+              <div className="step-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <h4>Get shortlisted</h4>
+              <p>Track your applications, respond to messages and get offers — all in one place. No commission on hires.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Post CTA */}
+      <section className="section alt" id="post">
+        <div className="wrap">
+          <div className="post-cta">
             <div>
-              <div className="eyebrow" style={{ color: '#aaa' }}>For organizations</div>
-              <h2>Hiring or funding African creators?</h2>
-              <p>Post your role, gig or grant on Trendorabay and reach thousands of creators, entrepreneurs and community members across the continent.</p>
+              <span className="eyebrow">For Organizations</span>
+              <h2 style={{marginTop: '11px'}}>Post an Opportunity. Reach Africa's Best Creatives.</h2>
+              <p>Whether you're hiring, commissioning, funding or collaborating — publish an opportunity on Trendorabay and reach thousands of vetted creators across the continent.</p>
+              <div className="post-actions">
+                <button className="btn btn-solid btn-lg" onClick={() => setShowPostModal(true)}>Post an Opportunity</button>
+                <button className="btn btn-outline btn-lg" onClick={() => showToast('Opening posting guide — demo link.')}>Read Posting Guide</button>
+              </div>
             </div>
-            <button className="white-btn" onClick={() => setShowSubmitForm(true)}>Post an opportunity →</button>
+            <ul className="post-list">
+              <li><span className="check">✓</span>Post jobs, briefs, grants and calls</li>
+              <li><span className="check">✓</span>Reach 2,400+ vetted creators</li>
+              <li><span className="check">✓</span>Receive applications with portfolios attached</li>
+              <li><span className="check">✓</span>Filter applicants by skill and experience</li>
+              <li><span className="check">✓</span>No commission on hires or grants</li>
+            </ul>
           </div>
         </div>
       </section>
 
-      {/* SUBMIT FORM MODAL */}
-      {showSubmitForm && (
-        <div className="submit-modal-overlay" onClick={() => !submitting && setShowSubmitForm(false)}>
-          <div className="submit-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="submit-modal-header">
-              <h2>Post an Opportunity</h2>
-              <button
-                className="close-modal"
-                onClick={() => !submitting && setShowSubmitForm(false)}
-                disabled={submitting}
-              >
-                ✕
-              </button>
+      {/* Toast */}
+      {toast.show && (
+        <div id="toast" className="show">{toast.message}</div>
+      )}
+
+      {/* Post Modal */}
+      {showPostModal && (
+        <div className="overlay open" onClick={() => setShowPostModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowPostModal(false)}>✕</button>
+            <div className="modal-body">
+              <span className="eyebrow">Post an Opportunity</span>
+              <h3 style={{fontSize: '22px', margin: '10px 0 6px', fontFamily: 'var(--font-serif)', fontWeight: 500}}>Reach Africa's creative community</h3>
+              <p style={{fontSize: '12.5px', color: 'var(--muted)', margin: '0 0 18px', lineHeight: 1.6}}>Free to post. Your opportunity goes live immediately and is shown to creators across the platform.</p>
+              <form>
+                <div className="form-grid">
+                  <div className="field full"><label>Opportunity title</label><input type="text" placeholder="e.g. Brand Identity Designer for a Coffee Roaster" /></div>
+                  <div className="field"><label>Organization</label><input type="text" placeholder="e.g. Kazi Coffee Co." /></div>
+                  <div className="field"><label>Type</label>
+                    <select>
+                      <option value="">Select type</option>
+                      <option>Freelance</option>
+                      <option>Job</option>
+                      <option>Grant</option>
+                      <option>Competition</option>
+                      <option>Residency</option>
+                      <option>Collaboration</option>
+                      <option>Mentorship</option>
+                    </select>
+                  </div>
+                  <div className="field"><label>Location</label><input type="text" placeholder="e.g. Nairobi, Kenya" /></div>
+                  <div className="field"><label>Budget / prize</label><input type="text" placeholder="e.g. KES 80,000 – 120,000" /></div>
+                  <div className="field"><label>Deadline (days from now)</label><input type="number" placeholder="e.g. 14" min="1" defaultValue="" /></div>
+                  <div className="field"><label>Skills needed (comma separated)</label><input type="text" placeholder="e.g. Logo Design, Branding, Packaging" defaultValue="" /></div>
+                  <div className="field full"><label>Description</label><textarea rows="4" placeholder="What is the opportunity, who is it for and what will they do?" defaultValue="" /></div>
+                  <div className="field full"><label>Requirements (one per line)</label><textarea rows="3" placeholder="3+ years experience&#10;Strong portfolio&#10;Available within 2 weeks" defaultValue="" /></div>
+                </div>
+                <button className="btn btn-solid" style={{width: '100%', marginTop: '14px'}} type="submit">Publish Opportunity</button>
+              </form>
             </div>
-            <form className="submit-opportunity-form" onSubmit={handleSubmitOpportunity}>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Opportunity Title *</label>
-                  <input
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Africa Innovation Grant 2026"
-                    required
-                    disabled={submitting}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Organization Name *</label>
-                  <input
-                    type="text"
-                    name="organization_name"
-                    value={formData.organization_name}
-                    onChange={handleInputChange}
-                    placeholder="Your organization name"
-                    required
-                    disabled={submitting}
-                  />
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Work Type *</label>
-                  <select
-                    name="work_type"
-                    value={formData.work_type}
-                    onChange={handleInputChange}
-                    required
-                    disabled={submitting}
-                  >
-                    <option value="">Select work type</option>
-                    <option value="Jobs">Jobs</option>
-                    <option value="Internships">Internships</option>
-                    <option value="Scholarships">Scholarships</option>
-                    <option value="Grants">Grants</option>
-                    <option value="Fellowships">Fellowships</option>
-                    <option value="Competitions">Competitions</option>
-                    <option value="Events">Events</option>
-                    <option value="Training">Training</option>
-                    <option value="Courses">Courses</option>
-                    <option value="Volunteering">Volunteering</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Opportunity Type</label>
-                  <select
-                    name="opportunity_type"
-                    value={formData.opportunity_type}
-                    onChange={handleInputChange}
-                    disabled={submitting}
-                  >
-                    <option value="free">Free</option>
-                    <option value="paid">Paid</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Application URL *</label>
-                  <input
-                    type="url"
-                    name="application_url"
-                    value={formData.application_url}
-                    onChange={handleInputChange}
-                    placeholder="https://..."
-                    required
-                    disabled={submitting}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Deadline</label>
-                  <input
-                    type="date"
-                    name="deadline"
-                    value={formData.deadline}
-                    onChange={handleInputChange}
-                    disabled={submitting}
-                  />
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Location</label>
-                  <input
-                    type="text"
-                    name="location"
-                    value={formData.location}
-                    onChange={handleInputChange}
-                    placeholder="City or region"
-                    disabled={submitting}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Country</label>
-                  <input
-                    type="text"
-                    name="country"
-                    value={formData.country}
-                    onChange={handleInputChange}
-                    placeholder="Country"
-                    disabled={submitting}
-                  />
-                </div>
-              </div>
-
-              <div className="form-group">
-                <label>
-                  <input
-                    type="checkbox"
-                    name="remote"
-                    checked={formData.remote}
-                    onChange={handleInputChange}
-                    disabled={submitting}
-                  />
-                  This is a remote opportunity
-                </label>
-              </div>
-
-              <div className="form-group">
-                <label>Short Description *</label>
-                <textarea
-                  name="short_description"
-                  value={formData.short_description}
-                  onChange={handleInputChange}
-                  rows="2"
-                  placeholder="Brief summary of the opportunity..."
-                  required
-                  disabled={submitting}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Full Description</label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleInputChange}
-                  rows="4"
-                  placeholder="Detailed description of the opportunity..."
-                  disabled={submitting}
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Contact Name</label>
-                  <input
-                    type="text"
-                    name="contact_name"
-                    value={formData.contact_name}
-                    onChange={handleInputChange}
-                    placeholder="Contact person"
-                    disabled={submitting}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Contact Email</label>
-                  <input
-                    type="email"
-                    name="contact_email"
-                    value={formData.contact_email}
-                    onChange={handleInputChange}
-                    placeholder="contact@example.com"
-                    disabled={submitting}
-                  />
-                </div>
-              </div>
-
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowSubmitForm(false)}
-                  disabled={submitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={submitting}
-                >
-                  {submitting ? 'Submitting...' : 'Submit for Review'}
-                </button>
-              </div>
-
-              <p className="submit-note">
-                Your opportunity will be submitted as a draft. Our editorial team reviews and verifies every submission before publishing.
-              </p>
-            </form>
           </div>
         </div>
       )}
 
-      {/* TOAST */}
-      <div className={`toast ${toast.show ? 'show' : ''}`}>{toast.message}</div>
-    </main>
+      {/* Detail Modal */}
+      {showDetailModal && selectedOpp && (
+        <div className="overlay open" onClick={() => setShowDetailModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowDetailModal(false)}>✕</button>
+            <div className="modal-body">
+              <div className="m-head">
+                <div className={`blogo bl-1`}>{selectedOpp.organization_name?.substring(0, 2).toUpperCase() || 'OR'}</div>
+                <div className="m-head-body">
+                  <div className="m-org">{selectedOpp.organization_name} <span className="tick">✓</span></div>
+                  <div className="m-org-meta">{selectedOpp.location || 'Remote'}</div>
+                  <div className="m-badges">
+                    <span className={`cat-badge ${getTypeClass(selectedOpp.work_type)}`}>{selectedOpp.work_type || 'Opportunity'}</span>
+                    {selectedOpp.remote === 1 && <span className="mini-badge remote">Remote</span>}
+                  </div>
+                </div>
+              </div>
+              <div className="m-title">{selectedOpp.title}</div>
+              <div className="m-facts">
+                <div><span>Budget</span><strong className="accent">{selectedOpp.salary || 'Competitive'}</strong></div>
+                <div><span>Location</span><strong>{selectedOpp.location || 'Remote'}</strong></div>
+                <div><span>Deadline</span><strong>{selectedOpp.deadline || '2 weeks'}</strong></div>
+                <div><span>Posted</span><strong>2 days ago</strong></div>
+              </div>
+              <div className="m-section">
+                <h4>Description</h4>
+                <p>{selectedOpp.short_description || selectedOpp.description}</p>
+              </div>
+              <div className="m-section">
+                <h4>Requirements</h4>
+                <ul className="m-reqs">
+                  <li>3+ years of experience</li>
+                  <li>Strong portfolio</li>
+                  <li>Available to start within 1 week</li>
+                </ul>
+              </div>
+              <div className="m-section">
+                <h4>Skills</h4>
+                <div className="m-skills">
+                  {(selectedOpp.skills || ['Design', 'Creative']).map((skill, i) => (
+                    <span key={i} className="tag">{skill}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="m-actions">
+                <button className="btn btn-solid">Apply Now</button>
+                <button className="btn btn-outline">Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 

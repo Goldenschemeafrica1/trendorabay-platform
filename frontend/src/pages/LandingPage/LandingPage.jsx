@@ -1,10 +1,11 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
+import AdBanner from '../../components/ads/AdBanner';
 import podcastService from '../../services/podcastService';
-import { toggleTheme } from '../../store/slices/uiSlice';
+import listingService from '../../services/listingService';
 import LandingPageSkeleton from '../../components/LandingPageSkeleton';
 import HeroSection from '../../components/landing/HeroSection';
 import LatestStories from '../../components/landing/LatestStories';
@@ -110,12 +111,38 @@ const initialOpportunities = [
   { id: 3, tag: 'EVENT', title: 'Africa Innovation Summit', description: 'Connect with innovators and entrepreneurs', meta: 'Virtual • No deadline' },
 ];
 
+const testimonials = [
+  {
+    quote: 'Trendorabay is the first platform that actually feels like it was built for us — our stories, our hustle, our culture.',
+    name: 'Amara Njoroge',
+    role: 'Founder, Nairobi',
+    initials: 'AN',
+  },
+  {
+    quote: 'I read an issue on my commute and pitched my startup the same week. The community here moves fast.',
+    name: 'Kwame Mensah',
+    role: 'Creator & Entrepreneur, Accra',
+    initials: 'KM',
+  },
+  {
+    quote: 'From the magazine to the marketplace, it’s become my daily source for what’s happening across the continent.',
+    name: 'Zainab Diallo',
+    role: 'Designer, Dakar',
+    initials: 'ZD',
+  },
+];
+
+const partners = [
+  { name: 'Arise Magazine', logo: '/partners/partner1.jpeg' },
+  { name: 'Waxxes Animation', logo: '/partners/partner2.jpeg' },
+  { name: 'WCI Forum', logo: '/partners/partner3.jpeg' },
+  { name: 'Golden Scheme Africa', logo: '/partners/golden-scheme-africa.jpg' },
+];
+
 const formatPrice = (price) => `KES ${price.toLocaleString()}`;
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const theme = useSelector((state) => state.ui.theme);
   const { user } = useSelector(state => state.auth);
   const [email, setEmail] = useState('');
   const [latestStories, setLatestStories] = useState([]);
@@ -126,6 +153,7 @@ const LandingPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [heroStory, setHeroStory] = useState(null);
   const [podcasts, setPodcasts] = useState([]);
+  const [storeCategories, setStoreCategories] = useState([]);
   const [currentlyPlaying, setCurrentlyPlaying] = useState(null);
   const [currentPodcast, setCurrentPodcast] = useState(null);
   const [audioError, setAudioError] = useState(false);
@@ -149,12 +177,17 @@ const LandingPage = () => {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [homeRes, magRes, oppRes, storiesRes] = await Promise.all([
+        const [homeRes, magRes, oppRes, storiesRes, catRes] = await Promise.all([
           api.get('/stories/homepage'),
           api.get('/magazines?limit=6'),
           api.get('/opportunities?limit=3'),
           api.get('/stories/latest?limit=4'),
+          listingService.getCategories().catch(() => null),
         ]);
+
+        if (catRes?.success) {
+          setStoreCategories((catRes.data || []).map((c) => c.name).filter(Boolean));
+        }
 
         // Try to fetch podcasts separately to avoid breaking the whole page if it fails
         let podcastData = [];
@@ -200,24 +233,38 @@ const LandingPage = () => {
           imgLabel: s.categoryName ? `${s.categoryName.toUpperCase()} / ${label}` : label,
           image: s.imageUrl,
           tag: s.categoryName || 'Story',
+          categoryName: s.categoryName,
+          country: s.country || '',
           title: s.title,
-          excerpt: makeExcerpt(s.content, 120),
+          excerpt: makeExcerpt(s.content, 220),
           meta: s.readTime || s.read_time || s.readingTime || s.reading_time || '5 min read',
         }));
 
         setHeroStory(home.featuredStories?.[0] || null);
         setLatestStories(mapStories(storiesRes.data.data || [], 'FEATURE'));
-        setMustReadFeatures((home.mustReadStories || []).slice(0, 3).map((s) => ({
-          id: s.id,
-          slug: s.slug,
-          imgLabel: 'FEATURE',
-          image: s.imageUrl,
-          tag: s.categoryName || 'Story',
-          title: s.title,
-          excerpt: makeExcerpt(s.content, 120),
-          meta: `${s.categoryName || 'Story'} • ${s.readTime || s.read_time || s.readingTime || s.reading_time || '5 min read'}`,
-        })));
-        setInnovationStories(mapStories(home.innovationStories || home.featuredStories || [], 'INNOVATION').slice(0, 4).map((s) => ({
+        
+        // Use featured stories as fallback if must_read or innovation sections are empty
+        const mustReadData = (home.mustReadStories && home.mustReadStories.length > 0) 
+          ? home.mustReadStories 
+          : (home.featuredStories || []);
+        const innovationData = (home.innovationStories && home.innovationStories.length > 0)
+          ? home.innovationStories
+          : (home.featuredStories || []);
+        
+        setMustReadFeatures(mapStories(mustReadData, 'FEATURE').slice(0, 3).map((s) => {
+          return {
+            id: s.id,
+            slug: s.slug,
+            imgLabel: s.imgLabel || 'FEATURE',
+            image: s.image, // Use the image from mapStories which already has the imageUrl transformation
+            tag: s.tag || s.categoryName || 'Story',
+            country: s.country,
+            title: s.title,
+            excerpt: s.excerpt,
+            meta: s.meta,
+          };
+        }));
+        setInnovationStories(mapStories(innovationData, 'INNOVATION').slice(0, 4).map((s) => ({
           ...s,
           slug: s.slug,
         })));
@@ -435,11 +482,6 @@ const LandingPage = () => {
   return (
     <section className="landing-page">
       <div className="nl-container">
-        {/* Top Ad */}
-        <div className="top-ad">
-          <img src="/ad1.png" alt="Advertisement" loading="lazy" />
-        </div>
-
         {/* Hero */}
         <HeroSection heroStory={heroStory} latestStories={latestStories} />
 
@@ -447,7 +489,7 @@ const LandingPage = () => {
         <LatestStories stories={latestStories} />
 
         {/* Quick Access Cards */}
-        <section className="nl-section">
+        <section className="nl-section nl-quick-section">
           <div className="nl-quick-access">
             <div className="nl-quick-card" onClick={handleCommunityClick} style={{cursor: 'pointer'}}>
               <h3>Communities</h3>
@@ -463,6 +505,11 @@ const LandingPage = () => {
               <h3>Business & Commerce</h3>
               <p>Business discovery, products, services, creator services and marketplace.</p>
               <span className="nl-quick-link">Explore Business →</span>
+            </Link>
+            <Link to="/store" className="nl-quick-card">
+              <h3>Marketplace</h3>
+              <p>Merchandise, products and creative goods from African brands.</p>
+              <span className="nl-quick-link">Shop Marketplace →</span>
             </Link>
           </div>
         </section>
@@ -526,7 +573,10 @@ const LandingPage = () => {
                     {feature.imgLabel}
                   </div>
                   <div>
-                    <span className="nl-tag">{feature.tag}</span>
+                    <div className="nl-card-tags">
+                      <span className="nl-tag">{feature.tag}</span>
+                      {feature.country && <span className="nl-country">📍 {feature.country}</span>}
+                    </div>
                     <h3>{feature.title}</h3>
                     <p className="nl-excerpt">{feature.excerpt}</p>
                     <p className="nl-meta">{feature.meta}</p>
@@ -536,7 +586,7 @@ const LandingPage = () => {
             </div>
           </div>
           <div className="nl-sidebar-col">
-            <aside className="nl-sidebox">
+            <aside className="nl-sidebox nl-brief-sidebox">
               <span className="nl-kicker">Trendorabay Brief</span>
               <h3>One place for the ideas moving Africa forward.</h3>
               <p>
@@ -544,14 +594,19 @@ const LandingPage = () => {
                 briefing.
               </p>
               <div className="nl-pill-list">
-                {['Startups', 'Money', 'Tech', 'Culture', 'Creators'].map((pill) => (
+                {(storeCategories.length ? storeCategories : ['Startups', 'Money', 'Tech', 'Culture', 'Creators']).map((pill) => (
                   <span key={pill} className="nl-pill">{pill}</span>
                 ))}
               </div>
             </aside>
-            <div className="nl-ad-sidebar">
-              <img src="https://placehold.co/300x250?text=Ad" alt="Sidebar Advertisement" loading="lazy" />
-            </div>
+            <aside className="nl-sidebox nl-writer-sidebox">
+              <span className="nl-kicker">Write for Trendorabay</span>
+              <h3>Share Your Story.</h3>
+              <p>Have a story, idea, or perspective to share? We're looking for writers and storytellers across Africa.</p>
+              <Link to="/writers" className="nl-writer-sidebox-cta">
+                Become a Writer <span>→</span>
+              </Link>
+            </aside>
           </div>
         </section>
 
@@ -581,7 +636,10 @@ const LandingPage = () => {
                     {story.imgLabel}
                   </div>
                   <div className="nl-card-body">
-                    <span className="nl-tag">{story.tag}</span>
+                    <div className="nl-card-tags">
+                      <span className="nl-tag">{story.tag}</span>
+                      {story.country && <span className="nl-country">📍 {story.country}</span>}
+                    </div>
                     <h3>{story.title}</h3>
                     <p>{story.excerpt}</p>
                     <div className="nl-meta">{story.meta}</div>
@@ -728,24 +786,10 @@ const LandingPage = () => {
           )}
         </section>
 
-        {/* Middle Ad */}
-        <div className="top-ad">
-          <img src="https://placehold.co/1200x100?text=AD" alt="Advertisement" loading="lazy" />
+        {/* Middle Ad — CMS advertisement */}
+        <div className="top-ad nl-middle-ad">
+          <AdBanner location="between-sections" />
         </div>
-
-        {/* Write for Us */}
-        <section id="nl-writers" className="nl-section writers-section">
-          <div className="nl-writers-shell">
-            <div className="nl-writers-copy">
-              <span className="nl-tag">WRITE FOR TRENDORABAY</span>
-              <h2>Share Your Story.</h2>
-              <p>Have a story, idea, or perspective to share? We're looking for writers and storytellers across Africa.</p>
-            </div>
-            <Link to="/writers" className="nl-writer-cta">
-              Become a Writer <span>→</span>
-            </Link>
-          </div>
-        </section>
 
         {/* Newsletter */}
         <section className="nl-section">
@@ -768,6 +812,27 @@ const LandingPage = () => {
               />
               <button type="submit">SUBSCRIBE</button>
             </form>
+          </div>
+        </section>
+
+        {/* Testimonials */}
+        <section id="nl-testimonials" className="nl-section">
+          <div className="nl-section-head">
+            <h2>✦ What People Say</h2>
+          </div>
+          <div className="nl-testimonials">
+            {testimonials.map((t) => (
+              <article key={t.name} className="nl-testimonial-card">
+                <p className="nl-testimonial-quote">“{t.quote}”</p>
+                <div className="nl-testimonial-author">
+                  <div className="nl-testimonial-avatar">{t.initials}</div>
+                  <div>
+                    <div className="nl-testimonial-name">{t.name}</div>
+                    <div className="nl-testimonial-role">{t.role}</div>
+                  </div>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
@@ -801,6 +866,25 @@ const LandingPage = () => {
           </div>
         </section>
 
+        {/* Partners */}
+        <section id="nl-partners" className="nl-section">
+          <div className="nl-section-head nl-section-head-spaced">
+            <div>
+              <span className="nl-kicker">Partners</span>
+              <h2>Companies we work with.</h2>
+            </div>
+            <Link to="/partner">Become a partner</Link>
+          </div>
+          <div className="nl-partners-grid">
+            {partners.map((p) => (
+              <div className="nl-partner-tile" key={p.name}>
+                <img className="nl-partner-logo" src={p.logo} alt={p.name} loading="lazy" />
+                <div className="nl-partner-name">{p.name}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Hidden audio element for podcast playback */}
         <audio
           ref={audioRef}
@@ -811,14 +895,6 @@ const LandingPage = () => {
 
       </div>
 
-      {/* Sticky Theme Toggle Button */}
-      <button
-        className="landing-theme-toggle"
-        onClick={() => dispatch(toggleTheme())}
-        aria-label="Toggle theme"
-      >
-        {theme === 'dark' ? '☀' : '☾'}
-      </button>
     </section>
   );
 };

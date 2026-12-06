@@ -1,765 +1,1287 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import apiRequest from '../../services/api';
+import React, { useState, useEffect, useRef } from 'react';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import api from '../../services/api';
+import storeService from '../../services/storeService';
+import { logout } from '../../store/slices/authSlice';
+import {
+  LayoutDashboard,
+  User,
+  Layers,
+  Lock,
+  Settings,
+  Eye,
+  Pencil,
+  Hash,
+  Copy,
+  Mail,
+  MapPin,
+  Calendar,
+  BadgeCheck,
+  Palette,
+  Building2,
+  ShoppingBag,
+  Check,
+  ChevronRight,
+  X,
+  Plus,
+  CheckCircle2,
+  Circle,
+  AlertCircle
+} from 'lucide-react';
 import './ProfilePage.css';
+import ProfilePageSkeleton from './ProfilePageSkeleton';
 
 const ProfilePage = () => {
-  const { user: authUser, isAuthenticated } = useSelector((state) => state.auth);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview');
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [currentPanel, setCurrentPanel] = useState('overview');
   const [toast, setToast] = useState(null);
-  const [copied, setCopied] = useState(false);
-  const [profileData, setProfileData] = useState(null);
+  const [modalOpen, setModalOpen] = useState(null);
+  const [confirmModal, setConfirmModal] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [storeSlug, setStoreSlug] = useState(null);
+  const [contentData, setContentData] = useState(null);
+  const [openContentRow, setOpenContentRow] = useState(null);
+  const [passwordDraft, setPasswordDraft] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [deletePassword, setDeletePassword] = useState('');
+  const photoInputRef = useRef(null);
+  const capImageInputRef = useRef(null);
+  const capImageFieldRef = useRef(null);
 
-  // Fetch profile data from backend
-  useEffect(() => {
-    const fetchProfileData = async () => {
-      if (!isAuthenticated || !authUser) {
-        setLoading(false);
-        return;
+  // State matching HTML structure
+  const [state, setState] = useState({
+    user: {
+      id: '',
+      membershipNumber: '',
+      createdAt: '',
+      emailVerified: true
+    },
+    personal: {
+      fullName: '',
+      username: '',
+      email: '',
+      photo: '',
+      cover: '',
+      phone: '',
+      country: '',
+      city: '',
+      bio: '',
+      website: '',
+      social: {
+        instagram: '',
+        x: '',
+        linkedin: '',
+        facebook: ''
       }
+    },
+    creator: {
+      active: false,
+      displayName: '',
+      title: '',
+      photo: '',
+      cover: '',
+      bio: '',
+      skills: '',
+      expertise: '',
+      location: '',
+      portfolio: '',
+      website: '',
+      instagram: '',
+      linkedin: ''
+    },
+    business: {
+      active: false,
+      name: '',
+      logo: '',
+      cover: '',
+      category: '',
+      description: '',
+      location: '',
+      email: '',
+      phone: '',
+      whatsapp: '',
+      website: '',
+      instagram: '',
+      linkedin: ''
+    },
+    seller: {
+      active: false,
+      storeName: '',
+      logo: '',
+      cover: '',
+      description: '',
+      categories: '',
+      location: '',
+      whatsapp: ''
+    },
+    privacy: {
+      publicProfile: true,
+      showEmail: false,
+      showPhone: false,
+      showLocation: true,
+      allowHire: true,
+      directory: true,
+      showCreator: true,
+      showBusiness: true,
+      showSeller: true
+    }
+  });
 
+  const [personalDraft, setPersonalDraft] = useState(null);
+  const [capDraft, setCapDraft] = useState(null);
+  const [capDraftId, setCapDraftId] = useState(null);
+
+  // Capability metadata from HTML
+  const CAP_META = {
+    creator: {
+      name: 'Creator profile',
+      kicker: 'Become a creator',
+      icon: Palette,
+      blurb: 'A professional identity for your creative work — portfolio, skills, and hire requests.',
+      includes: ['Creator/display name', 'Professional title', 'Profile & cover images', 'Professional biography', 'Skills & expertise', 'Portfolio link', 'Social links'],
+      fields: [
+        { key:'displayName', label:'Creator / display name', type:'text', placeholder:'Your professional name', required:true },
+        { key:'title',       label:'Professional title',      type:'text', placeholder:'e.g. Brand & Logo Designer', required:true },
+        { key:'photo',       label:'Profile image',           type:'image', kind:'avatar' },
+        { key:'cover',       label:'Cover image',             type:'image', kind:'cover' },
+        { key:'bio',         label:'Short professional biography', type:'textarea', placeholder:'What you make and who you make it for.', required:true },
+        { key:'skills',      label:'Skills',                  type:'text', placeholder:'Comma separated', hint:'These become your searchable tags.', required:true },
+        { key:'expertise',   label:'Areas of expertise',      type:'text', placeholder:'Comma separated' },
+        { key:'location',    label:'Location',                type:'text', placeholder:'City, Country' },
+        { key:'portfolio',   label:'Portfolio link',          type:'text', placeholder:'yoursite.com/portfolio' },
+        { key:'website',     label:'Website',                 type:'text', placeholder:'yoursite.com' },
+        { key:'instagram',   label:'Instagram',               type:'text', placeholder:'@handle' },
+        { key:'linkedin',    label:'LinkedIn',                type:'text', placeholder:'in/handle' }
+      ]
+    },
+    business: {
+      name: 'Business profile',
+      kicker: 'Register a business',
+      icon: Building2,
+      blurb: 'A business listing for companies and teams — discoverable in the Business Directory.',
+      includes: ['Business name', 'Business logo', 'Cover image', 'Business category', 'Business description', 'Location & contacts', 'Website & socials'],
+      fields: [
+        { key:'name',        label:'Business name',         type:'text', placeholder:'e.g. Kikoi Studio', required:true },
+        { key:'logo',        label:'Business logo',         type:'image', kind:'avatar' },
+        { key:'cover',       label:'Cover image',           type:'image', kind:'cover' },
+        { key:'category',    label:'Business category',     type:'select', options:['Hospitality','Fashion & Apparel','Food & Beverage','Retail','Travel & Tourism','Culture & Arts','Technology','Professional Services','Other'], required:true },
+        { key:'description', label:'Business description',  type:'textarea', placeholder:'What the business does and who it serves.', required:true },
+        { key:'location',    label:'Location',              type:'text', placeholder:'City, Country' },
+        { key:'email',       label:'Business email',        type:'email', placeholder:'hello@business.com' },
+        { key:'phone',       label:'Business phone',        type:'tel', placeholder:'+254 700 000 000' },
+        { key:'whatsapp',    label:'WhatsApp number',       type:'tel', placeholder:'+254 700 000 000', hint:'Customers will contact you via WhatsApp.' },
+        { key:'website',     label:'Website',               type:'text', placeholder:'business.com' },
+        { key:'instagram',   label:'Instagram',             type:'text', placeholder:'@handle' },
+        { key:'linkedin',    label:'LinkedIn',              type:'text', placeholder:'company/handle' }
+      ]
+    },
+    seller: {
+      name: 'Individual seller',
+      kicker: 'Become a seller',
+      icon: ShoppingBag,
+      blurb: 'A storefront for your own products — customers discover you and buy via WhatsApp.',
+      includes: ['Store name', 'Store logo', 'Cover image', 'Store description', 'Product categories', 'Location', 'WhatsApp number'],
+      fields: [
+        { key:'storeName',   label:'Seller / store name',   type:'text', placeholder:'e.g. Kikoi Studio Shop', required:true },
+        { key:'logo',        label:'Store logo',            type:'image', kind:'avatar' },
+        { key:'cover',       label:'Cover image',           type:'image', kind:'cover' },
+        { key:'description', label:'Store description',     type:'textarea', placeholder:'What you sell and who it is for.', required:true },
+        { key:'categories',  label:'Product categories',    type:'text', placeholder:'Comma separated', hint:'e.g. Home & Living, Art Prints, Fashion', required:true },
+        { key:'location',    label:'Location',              type:'text', placeholder:'City, Country' },
+        { key:'whatsapp',    label:'WhatsApp contact number', type:'tel', placeholder:'+254 700 000 000', hint:'Customers will contact you via WhatsApp.', required:true }
+      ]
+    }
+  };
+
+  // Fetch user profile from backend
+  useEffect(() => {
+    const fetchProfile = async () => {
       try {
-        setLoading(true);
-        const response = await apiRequest.get('/users/profile');
-        
-        if (response.data.success && response.data.data) {
-          setProfileData(response.data.data);
-        }
+        const response = await api.get('/users/profile');
+        const userData = response.data.data || response.data;
+
+        const fullName = userData.first_name && userData.last_name
+          ? `${userData.first_name} ${userData.last_name}`
+          : (userData.full_name || userData.name || userData.username || '');
+
+        const parseJson = (v) => {
+          if (!v) return null;
+          if (typeof v === 'object') return v;
+          try { return JSON.parse(v); } catch { return null; }
+        };
+        const caps = parseJson(userData.capabilities) || {};
+        const savedPrivacy = parseJson(userData.privacy_settings);
+
+        setState(prev => ({
+          ...prev,
+          user: {
+            id: userData.id,
+            membershipNumber: userData.membership_number || `TBY-${userData.id?.toString().padStart(6, '0') || '000000'}`,
+            createdAt: userData.created_at || new Date().toISOString().split('T')[0],
+            emailVerified: !!userData.verified
+          },
+          personal: {
+            fullName: fullName,
+            username: userData.username || '',
+            email: userData.email || '',
+            photo: userData.profile_image || '',
+            cover: userData.cover_image || '',
+            phone: userData.phone || '',
+            country: userData.country || '',
+            city: userData.city || '',
+            bio: userData.bio || '',
+            website: userData.website || '',
+            social: {
+              instagram: userData.instagram || '',
+              x: userData.twitter || '',
+              linkedin: userData.linkedin || '',
+              facebook: userData.facebook || ''
+            }
+          },
+          creator: { ...prev.creator, ...(caps.creator || {}) },
+          business: { ...prev.business, ...(caps.business || {}) },
+          seller: { ...prev.seller, ...(caps.seller || {}) },
+          privacy: { ...prev.privacy, ...(savedPrivacy || {}) }
+        }));
       } catch (error) {
-        console.error('Error fetching profile data:', error);
-        // Use authUser data as fallback
-        setProfileData(authUser);
+        console.error('Error fetching profile:', error);
       } finally {
         setLoading(false);
       }
+
+      // Secondary data loads in the background — never blocks the page
+      storeService.getMyStore()
+        .then(storeRes => {
+          if (storeRes.success && storeRes.data?.slug) {
+            setStoreSlug(storeRes.data.slug);
+          }
+        })
+        .catch(() => { /* no store */ });
+
+      api.get('/users/content')
+        .then(contentRes => {
+          if (contentRes.data?.success) {
+            setContentData(contentRes.data.data);
+          }
+        })
+        .catch(() => { /* content summary unavailable */ });
     };
 
-    fetchProfileData();
-  }, [isAuthenticated, authUser]);
+    fetchProfile();
+  }, []);
 
-  // Combine auth user data with profile data
-  const user = profileData || authUser;
-
-  // Transform user data to match the profile page format
-  const transformedUser = user ? {
-    id: user.id,
-    fullName: user.first_name && user.last_name 
-      ? `${user.first_name} ${user.last_name}` 
-      : user.username || 'User',
-    username: user.username || 'user',
-    bio: user.bio || 'No bio yet',
-    location: user.location || 'Not specified',
-    interests: Array.isArray(user.interests) ? user.interests : (user.interests ? JSON.parse(user.interests) : []),
-    verified: user.verified || false,
-    membershipNumber: user.membership_number || `TRB-${new Date().getFullYear()}-${String(user.id || '000').padStart(6, '0')}`,
-    joinedAt: user.created_at || new Date().toISOString(),
-    membershipStatus: user.membership_status || 'Active',
-    role: user.role || 'Member',
-    email: user.email || '',
-    avatarUrl: user.profile_image || null
-  } : null;
-
-  const [stats, setStats] = useState({
-    posts: 0,
-    discussions: 0,
-    communities: 0,
-    followers: 0,
-    following: 0
-  });
-
-  const [posts, setPosts] = useState([]);
-  const [communities, setCommunities] = useState([]);
-  const [saved, setSaved] = useState([]);
-  const [activity, setActivity] = useState([]);
-
-  // Fetch additional user data
+  // Initialize the personal info draft when the personal panel opens
   useEffect(() => {
-    const fetchUserData = async () => {
-      if (!isAuthenticated || !authUser) return;
+    if (currentPanel === 'personal' && !personalDraft && state.personal.email) {
+      setPersonalDraft(JSON.parse(JSON.stringify(state.personal)));
+    }
+  }, [currentPanel, personalDraft, state.personal]);
 
-      try {
-        // Fetch stats
-        const statsResponse = await apiRequest.get('/users/stats');
-        if (statsResponse.data.success) {
-          setStats(statsResponse.data.data);
-        }
+  // Helpers
+  const getInitials = (name) => {
+    if (!name) return '??';
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '??';
+  };
 
-        // Fetch communities
-        const communitiesResponse = await apiRequest.get('/users/communities');
-        if (communitiesResponse.data.success) {
-          setCommunities(communitiesResponse.data.data);
-        }
+  const showToast = (msg, type = 'info') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 2800);
+  };
 
-        // Fetch posts
-        const postsResponse = await apiRequest.get('/users/posts');
-        if (postsResponse.data.success) {
-          setPosts(postsResponse.data.data);
-        }
+  const copyText = (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('Copied to clipboard.', 'success'))
+        .catch(() => showToast(text, 'info'));
+    } else {
+      showToast(text, 'info');
+    }
+  };
 
-        // Fetch saved items
-        const savedResponse = await apiRequest.get('/users/saved');
-        if (savedResponse.data.success) {
-          setSaved(savedResponse.data.data);
-        }
+  const getAvatarHTML = (size, name, img) => {
+    if (img) {
+      return <img src={img} alt="" className={`avatar avatar-${size}`} />;
+    }
+    return <div className={`avatar avatar-${size}`}>{getInitials(name)}</div>;
+  };
 
-        // Fetch activity
-        const activityResponse = await apiRequest.get('/users/activity');
-        if (activityResponse.data.success) {
-          setActivity(activityResponse.data.data);
-        }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
+  const completionTasks = () => {
+    const p = state.personal;
+    const tasks = [
+      { key:'photo',    label:'Upload a profile picture',      desc:'A clear photo helps people recognise you.',       done: !!p.photo,                     goto: 'personal' },
+      { key:'bio',      label:'Add a short biography',         desc:'Tell people what you do in a sentence or two.',   done: !!p.bio.trim(),                goto: 'personal' },
+      { key:'location', label:'Add your location',             desc:'Country and city so people know where you are.',  done: !!(p.country && p.city),       goto: 'personal' },
+      { key:'contact',  label:'Add contact information',       desc:'Phone number for enquiries and hire requests.',   done: !!p.phone.trim(),              goto: 'personal' }
+    ];
+    if (state.creator.active){
+      tasks.push({
+        key:'creator',
+        label:'Complete your creator profile',
+        desc:'Portfolio, skills and professional bio.',
+        done: !!(state.creator.bio.trim() && state.creator.portfolio.trim() && state.creator.skills.trim()),
+        goto: 'cap:creator'
+      });
+    }
+    if (state.business.active){
+      tasks.push({
+        key:'business',
+        label:'Complete your business profile',
+        desc:'Category, description and contact details.',
+        done: !!(state.business.category && state.business.description.trim() && state.business.whatsapp.trim()),
+        goto: 'cap:business'
+      });
+    }
+    if (state.seller.active){
+      tasks.push({
+        key:'seller',
+        label:'Complete your seller profile',
+        desc:'Store description, categories and WhatsApp.',
+        done: !!(state.seller.description.trim() && state.seller.categories.trim() && state.seller.whatsapp.trim()),
+        goto: 'cap:seller'
+      });
+    }
+    return tasks;
+  };
+
+  const completionPct = () => {
+    const t = completionTasks();
+    const done = t.filter(x => x.done).length;
+    return { done, total: t.length, pct: Math.round((done / t.length) * 100) };
+  };
+
+  const runTask = (goto) => {
+    if (goto.startsWith('cap:')) {
+      const capId = goto.slice(4);
+      setCapDraftId(capId);
+      setCapDraft(JSON.parse(JSON.stringify(state[capId])));
+      setModalOpen('cap');
+    } else {
+      setCurrentPanel(goto);
+    }
+  };
+
+  const openCapModal = (id) => {
+    setCapDraftId(id);
+    setCapDraft(JSON.parse(JSON.stringify(state[id])));
+    setModalOpen('cap');
+  };
+
+  const saveCap = async (e) => {
+    e.preventDefault();
+    if (!capDraft) return;
+    const meta = CAP_META[capDraftId];
+    for (const f of meta.fields) {
+      if (f.required && !String(capDraft[f.key] || '').trim()) {
+        showToast(`${f.label} is required.`, 'error');
+        return;
       }
-    };
-
-    fetchUserData();
-  }, [isAuthenticated, authUser]);
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setLoading(false);
     }
-  }, [isAuthenticated]);
-
-  const showToast = (message, type = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3800);
-  };
-
-  const copyMembership = async () => {
+    setSaving(true);
     try {
-      await navigator.clipboard.writeText(transformedUser.membershipNumber);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      showToast('Membership number copied');
-    } catch (err) {
-      showToast('Failed to copy', 'error');
+      const payload = { ...capDraft, active: true };
+      const res = await api.put(`/users/capabilities/${capDraftId}`, payload);
+      const saved = res.data?.data || payload;
+      setState(prev => ({
+        ...prev,
+        [capDraftId]: JSON.parse(JSON.stringify(saved))
+      }));
+      setModalOpen(null);
+      setCapDraft(null);
+      setCapDraftId(null);
+      showToast(`${meta.name} activated.`, 'success');
+    } catch (error) {
+      showToast(error.response?.data?.error || `Failed to save ${meta.name}.`, 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleLike = (postId) => {
-    setPosts(posts.map(p =>
-      p.id === postId
-        ? { ...p, likes_count: p.likes_count + 1 }
-        : p
-    ));
+  const capHasData = (id) =>
+    Object.entries(state[id] || {}).some(([k, v]) => k !== 'active' && String(v || '').trim() !== '');
+
+  const reactivateCap = async (id) => {
+    const meta = CAP_META[id];
+    const payload = { ...state[id], active: true };
+    try {
+      const res = await api.put(`/users/capabilities/${id}`, payload);
+      const saved = res.data?.data || payload;
+      setState(prev => ({ ...prev, [id]: JSON.parse(JSON.stringify(saved)) }));
+      showToast(`${meta.name} turned back on.`, 'success');
+    } catch (error) {
+      showToast(error.response?.data?.error || `Failed to turn on ${meta.name}.`, 'error');
+    }
   };
 
-  const relTime = (date) => {
-    const s = (Date.now() - new Date(date).getTime()) / 1000;
-    if (s < 60) return 'just now';
-    if (s < 3600) return Math.floor(s / 60) + 'm ago';
-    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
-    if (s < 604800) return Math.floor(s / 86400) + 'd ago';
-    return new Date(date).toLocaleDateString();
+  const deactivateCap = (id) => {
+    const meta = CAP_META[id];
+    setConfirmModal({
+      title: `Turn off ${meta.name.toLowerCase()}?`,
+      message: 'Your data will be kept. You can turn it back on at any time.',
+      label: 'Turn off',
+      danger: true,
+      onConfirm: async () => {
+        const payload = { ...state[id], active: false };
+        try {
+          await api.put(`/users/capabilities/${id}`, payload);
+          setState(prev => ({
+            ...prev,
+            [id]: payload
+          }));
+          showToast(`${meta.name} turned off.`, 'info');
+        } catch (error) {
+          showToast(error.response?.data?.error || `Failed to turn off ${meta.name}.`, 'error');
+        }
+      }
+    });
+    setModalOpen('confirm');
   };
 
-  const fmtDate = (iso) => {
-    const d = new Date(iso);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  const openCapImagePicker = (fieldKey) => {
+    capImageFieldRef.current = fieldKey;
+    capImageInputRef.current?.click();
   };
 
-  const nf = (n) => (n >= 1000 ? (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'k' : String(n));
 
-  const initialsOf = (name) => (name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const handleCapImageSelected = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const fieldKey = capImageFieldRef.current;
+    if (!file || !fieldKey) return;
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      const res = await api.post('/users/upload-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const url = res.data?.data?.url;
+      if (url) {
+        setCapDraft(prev => ({ ...prev, [fieldKey]: url }));
+      }
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Image upload failed.', 'error');
+    }
+  };
 
-  const hashString = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+  const handlePersonalImageSelected = (field) => async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const formData = new FormData();
+      formData.append(field, file);
+      const res = await api.put('/users/profile', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const updated = res.data?.data;
+      if (updated) {
+        setState(prev => ({
+          ...prev,
+          personal: {
+            ...prev.personal,
+            photo: updated.profile_image ?? prev.personal.photo,
+            cover: updated.cover_image ?? prev.personal.cover
+          }
+        }));
+        showToast(field === 'profile_image' ? 'Profile picture updated.' : 'Cover image updated.', 'success');
+      }
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Image upload failed.', 'error');
+    }
+  };
 
-  const tabs = [
-    { key: 'overview', label: 'Overview' },
-    { key: 'posts', label: 'Posts', count: posts.length },
-    { key: 'discussions', label: 'Discussions', count: stats.discussions },
-    { key: 'communities', label: 'Communities', count: communities.length },
-    { key: 'saved', label: 'Saved', count: saved.length },
-    { key: 'about', label: 'About' }
-  ];
+  const removeSavedItem = async (sectionKey, id) => {
+    try {
+      await api.delete(`/users/saved/${id}`);
+      setContentData(prev => prev ? {
+        ...prev,
+        [sectionKey]: prev[sectionKey].filter(item => item.id !== id)
+      } : prev);
+      showToast('Removed from saved items.', 'success');
+    } catch {
+      showToast('Could not remove item.', 'error');
+    }
+  };
+
+  const startPersonalEdit = () => {
+    setPersonalDraft(JSON.parse(JSON.stringify(state.personal)));
+    setCurrentPanel('personal');
+  };
+
+  const updatePersonal = (key, value) => {
+    setPersonalDraft(prev => ({ ...prev, [key]: value }));
+  };
+
+  const updateSocial = (key, value) => {
+    setPersonalDraft(prev => ({ ...prev, social: { ...prev.social, [key]: value } }));
+  };
+
+  const savePersonal = async () => {
+    if (!personalDraft) return;
+    const d = personalDraft;
+    const nameParts = d.fullName.trim().split(/\s+/);
+    const first_name = nameParts.shift() || '';
+    const last_name = nameParts.join(' ');
+
+    setSaving(true);
+    try {
+      const res = await api.put('/users/profile', {
+        first_name,
+        last_name,
+        phone: d.phone,
+        country: d.country,
+        city: d.city,
+        location: [d.city, d.country].filter(Boolean).join(', '),
+        bio: d.bio,
+        website: d.website,
+        instagram: d.social.instagram,
+        twitter: d.social.x,
+        linkedin: d.social.linkedin,
+        facebook: d.social.facebook
+      });
+      const updated = res.data?.data;
+      if (updated) {
+        setState(prev => ({
+          ...prev,
+          personal: {
+            ...prev.personal,
+            fullName: d.fullName,
+            phone: updated.phone ?? d.phone,
+            country: updated.country ?? d.country,
+            city: updated.city ?? d.city,
+            bio: updated.bio ?? d.bio,
+            website: updated.website ?? d.website,
+            social: {
+              instagram: updated.instagram ?? d.social.instagram,
+              x: updated.twitter ?? d.social.x,
+              linkedin: updated.linkedin ?? d.social.linkedin,
+              facebook: updated.facebook ?? d.social.facebook
+            }
+          }
+        }));
+      }
+      showToast('Profile saved.', 'success');
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Failed to save profile.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const runConfirm = () => {
+    if (confirmModal && confirmModal.onConfirm) {
+      confirmModal.onConfirm();
+    }
+    setModalOpen(null);
+    setConfirmModal(null);
+  };
+
+  const viewPublicProfile = (capId) => {
+    if (capId === 'seller' && storeSlug) {
+      navigate(`/store/${storeSlug}`);
+      return;
+    }
+    const routes = { creator: '/creators', business: '/business' };
+    if (routes[capId]) {
+      navigate(routes[capId]);
+      return;
+    }
+    if (storeSlug) {
+      navigate(`/store/${storeSlug}`);
+    } else {
+      showToast('Set up a store or activate a profile to see your public page.', 'info');
+    }
+  };
+
+  const changePassword = async () => {
+    const { currentPassword, newPassword, confirmPassword } = passwordDraft;
+    if (!currentPassword || !newPassword) {
+      showToast('Enter your current and new password.', 'error');
+      return;
+    }
+    if (newPassword.length < 6) {
+      showToast('New password must be at least 6 characters.', 'error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast('New passwords do not match.', 'error');
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.post('/users/change-password', { currentPassword, newPassword });
+      setModalOpen(null);
+      setPasswordDraft({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showToast('Password updated.', 'success');
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Failed to change password.', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deactivateAccount = () => {
+    setConfirmModal({
+      title: 'Deactivate account?',
+      message: 'Your profile will be hidden until you log back in. Nothing is deleted.',
+      label: 'Deactivate',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await api.post('/users/deactivate');
+          dispatch(logout());
+          navigate('/login');
+        } catch (error) {
+          showToast(error.response?.data?.error || 'Failed to deactivate account.', 'error');
+        }
+      }
+    });
+    setModalOpen('confirm');
+  };
+
+  const deleteAccount = () => {
+    setDeletePassword('');
+    setConfirmModal({
+      title: 'Delete account permanently?',
+      message: 'This permanently removes your profile, listings and data. Enter your password to confirm.',
+      label: 'Delete account',
+      danger: true,
+      passwordConfirm: true,
+      onConfirm: async () => {
+        try {
+          await api.delete('/users/account', { data: { password: deletePassword } });
+          dispatch(logout());
+          navigate('/');
+        } catch (error) {
+          showToast(error.response?.data?.error || 'Failed to delete account.', 'error');
+        }
+      }
+    });
+    setModalOpen('confirm');
+  };
 
   if (loading) {
-    return (
-      <div className="profile-page">
-        <div className="page">
-          <div style={{ textAlign: 'center', padding: '80px 20px', color: '#6E7480' }}>
-            Loading profile…
-          </div>
-        </div>
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
-  if (!isAuthenticated || !transformedUser) {
-    return (
-      <div className="profile-page">
-        <div className="page">
-          <div className="empty">
-            <div className="empty__icon">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4 M10 17l5-5-5-5 M15 12H3" />
-              </svg>
-            </div>
-            <div className="empty__title">Please log in to view your profile</div>
-            <div className="empty__text">You need to be authenticated to access your profile page.</div>
-            <button className="btn btn--primary" onClick={() => window.location.href = '/login'}>
-              Go to Login
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const p = state.personal;
+  const comp = completionPct();
+  const tasks = completionTasks();
+  const joined = new Date(state.user.createdAt).toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+  const loc = [p.city, p.country].filter(Boolean).join(', ');
+  const activeCaps = ['creator','business','seller'].filter(k => state[k].active);
 
   return (
-    <div className="profile-page">
-      {toast && (
-        <div className="toasts">
-          <div className={`toast toast--${toast.type}`}>
-            <span className="toast__icon">
-              {toast.type === 'success' ? '✓' : toast.type === 'error' ? '✕' : 'i'}
-            </span>
-            <span>{toast.message}</span>
-          </div>
+    <main className="wrap profile-page" style={{ marginTop: '60px' }}>
+      {/* Tabs */}
+      <div className="tabs-wrap">
+        <div className="tabs">
+          <button className={`tab ${currentPanel === 'overview' ? 'active' : ''}`} onClick={() => setCurrentPanel('overview')}>
+            <LayoutDashboard size={14} /> Overview
+          </button>
+          <button className={`tab ${currentPanel === 'personal' ? 'active' : ''}`} onClick={() => setCurrentPanel('personal')}>
+            <User size={14} /> Personal information
+          </button>
+          <button className={`tab ${currentPanel === 'profiles' ? 'active' : ''}`} onClick={() => setCurrentPanel('profiles')}>
+            <Layers size={14} /> My profiles
+          </button>
+          <button className={`tab ${currentPanel === 'privacy' ? 'active' : ''}`} onClick={() => setCurrentPanel('privacy')}>
+            <Lock size={14} /> Privacy & visibility
+          </button>
+          <button className={`tab ${currentPanel === 'account' ? 'active' : ''}`} onClick={() => setCurrentPanel('account')}>
+            <Settings size={14} /> Account settings
+          </button>
         </div>
+      </div>
+
+      {/* Overview Panel */}
+      {currentPanel === 'overview' && (
+        <section className="panel active">
+          <div className="hero-profile">
+            <div className="hero-body">
+              <div className="hero-avatar">{getAvatarHTML('lg', p.fullName, p.photo)}</div>
+              <div className="hero-info">
+                <div className="hero-name">{p.fullName}<BadgeCheck className="verified" /></div>
+                <div className="hero-handle">@{p.username}</div>
+                <div className="hero-meta">
+                  <button className="membership" onClick={() => copyText(state.user.membershipNumber)} title="Copy membership number">
+                    <Hash size={13} /> {state.user.membershipNumber}
+                  </button>
+                  {loc && <span><MapPin size={13} /> {loc}</span>}
+                  <span><Calendar size={13} /> Joined {joined}</span>
+                </div>
+                <p className="hero-bio">{p.bio || 'Add a short biography so people know who you are.'}</p>
+              </div>
+              <div className="hero-actions">
+                <button className="btn btn-solid btn-sm" onClick={startPersonalEdit}>
+                  <Pencil size={14} /> Edit profile
+                </button>
+                <button className="btn btn-outline btn-sm" onClick={() => viewPublicProfile()}>
+                  <Eye size={14} /> View public
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="ov-grid">
+            <div className="card">
+              <div className="card-head">
+                <div><h3>Profile completion</h3><p>{comp.done} of {comp.total} steps done — optional fields can be skipped.</p></div>
+              </div>
+              <div className="card-body">
+                <div className="completion-head">
+                  <strong>{comp.pct}%</strong>
+                  <span>{comp.done}/{comp.total} complete</span>
+                </div>
+                <div className="completion-bar"><i style={{ width: `${comp.pct}%` }}></i></div>
+                <div className="task-list">
+                  {tasks.map((t, i) => (
+                    <button key={i} className={`task ${t.done ? 'done' : ''}`} onClick={() => runTask(t.goto)}>
+                      <span className="task-check">{t.done ? <Check size={11} /> : ''}</span>
+                      <span className="task-info">
+                        <strong>{t.label}</strong>
+                        <span>{t.desc}</span>
+                      </span>
+                      <ChevronRight size={14} className="task-arrow" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="card">
+                <div className="card-head"><div><h3>Active profiles</h3><p>Your identities on Trendorabay.</p></div></div>
+                <div className="card-body">
+                  <div className="profile-row on">
+                    <div className="profile-icon"><User size={16} /></div>
+                    <div className="profile-info"><strong>Personal</strong><span>Active</span></div>
+                  </div>
+                  {['creator','business','seller'].map(id => {
+                    const meta = CAP_META[id];
+                    const cap = state[id];
+                    const Icon = meta.icon;
+                    return (
+                      <div key={id} className={`profile-row ${cap.active ? 'on' : ''}`}>
+                        <div className="profile-icon"><Icon size={16} /></div>
+                        <div className="profile-info">
+                          <strong>{meta.name.replace(' profile', '')}</strong>
+                          <span>{cap.active ? 'Active' : 'Not activated'}</span>
+                        </div>
+                        <button className="btn btn-ghost btn-xs" onClick={() => cap.active ? navigate('/dashboard', { state: { panel: { creator: 'creator', business: 'business', seller: 'store' }[id] || 'overview' } }) : (capHasData(id) ? reactivateCap(id) : openCapModal(id))}>
+                          {cap.active ? 'Manage' : (capHasData(id) ? 'Turn back on' : 'Activate')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-head"><div><h3>Account</h3><p>Your membership on Trendorabay.</p></div></div>
+                <div className="card-body">
+                  <div className="acct-row">
+                    <span className="acct-row-label">Membership</span>
+                    <span className="acct-row-val" style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: '11.5px' }}>{state.user.membershipNumber}</span>
+                  </div>
+                  <div className="acct-row">
+                    <span className="acct-row-label">Email</span>
+                    <span className="acct-row-val">{p.email}</span>
+                  </div>
+                  <div className="acct-row">
+                    <span className="acct-row-label">Capabilities</span>
+                    <span className="acct-row-val">{activeCaps.length ? activeCaps.join(' · ') : 'Personal'}</span>
+                  </div>
+                  <div className="acct-row">
+                    <span className="acct-row-label">Joined</span>
+                    <span className="acct-row-val">{joined}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Content & activity */}
+          <div className="card content-card">
+            <div className="card-head">
+              <div>
+                <h3>Content &amp; activity</h3>
+                <p>Everything you've created, saved or applied to on Trendorabay. Sections appear based on your active capabilities.</p>
+              </div>
+            </div>
+            <div className="card-body">
+              {[
+                { key: 'articles', label: 'My Articles', items: contentData?.articles, link: () => '/dashboard', dateKey: 'created_at' },
+                { key: 'briefs', label: 'My Briefs', items: contentData?.briefs, link: () => '/dashboard', dateKey: 'created_at' },
+                { key: 'briefApplications', label: 'My Brief Applications', items: contentData?.briefApplications, link: () => '/dashboard', dateKey: 'created_at' },
+                { key: 'communities', label: 'My Communities', items: contentData?.communities, link: (i) => `/community/${i.id}`, dateKey: 'joined_at', titleKey: 'name' },
+                { key: 'savedStories', label: 'Saved Stories', items: contentData?.savedStories, link: (i) => `/stories/${i.item_id}`, dateKey: 'saved_at', removable: true },
+                { key: 'savedOpportunities', label: 'Saved Opportunities', items: contentData?.savedOpportunities, link: (i) => `/opportunities/${i.item_id}`, dateKey: 'saved_at', removable: true },
+                { key: 'savedPosts', label: 'Saved Posts', items: contentData?.savedPosts, link: (i) => `/community/${i.community_id || i.item_id}`, dateKey: 'saved_at', removable: true },
+                { key: 'opportunities', label: 'My Opportunities', items: contentData?.opportunities, link: (i) => `/opportunities/${i.id}`, dateKey: 'created_at' }
+              ].map((row) => {
+                const items = row.items || [];
+                const isOpen = openContentRow === row.key;
+                return (
+                  <div className={`content-row ${isOpen ? 'open' : ''}`} key={row.key}>
+                    <button className="content-row-head" onClick={() => setOpenContentRow(isOpen ? null : row.key)}>
+                      <span className="content-row-name">{row.label}</span>
+                      <span className="content-row-meta">
+                        {contentData ? `${items.length} item${items.length === 1 ? '' : 's'}` : 'Loading…'}
+                        <ChevronRight size={15} />
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <div className="content-items">
+                        {!contentData ? (
+                          <div className="content-empty">Loading…</div>
+                        ) : items.length === 0 ? (
+                          <div className="content-empty">Nothing here yet.</div>
+                        ) : items.map((item) => (
+                          <div className="content-item" key={item.id}>
+                            <button className="content-item-link" onClick={() => navigate(row.link(item))}>
+                              <span className="content-item-title">{item[row.titleKey || 'title'] || 'Untitled'}</span>
+                              <span className="content-item-meta">
+                                {item.status && <em className={`ci-status s-${item.status}`}>{item.status}</em>}
+                                {item.review_status && <em className={`ci-status s-${item.review_status}`}>{item.review_status}</em>}
+                                {item[row.dateKey] && new Date(item[row.dateKey]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              </span>
+                            </button>
+                            {row.removable && (
+                              <button className="content-item-del" onClick={() => removeSavedItem(row.key, item.id)} title="Remove from saved">
+                                <X size={14} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
       )}
 
-      <div className="page">
-        {/* Profile Header */}
-        <section className="profile-card" aria-label="Profile header">
-          <div className="profile-head">
-            <div className="head-row">
-              <div className="avatar-wrap">
-                <div className="avatar-xl">
-                  {transformedUser.avatarUrl ? (
-                    <img src={transformedUser.avatarUrl} alt={transformedUser.fullName} />
-                  ) : (
-                    (() => {
-                      const hue1 = hashString(transformedUser.fullName) % 360;
-                      const hue2 = (hashString(transformedUser.fullName) + 42) % 360;
-                      return (
-                        <div className="mono" style={{ 
-                          background: `linear-gradient(140deg, hsl(${hue1} 32% 34%), hsl(${hue2} 40% 18%))` 
-                        }}>
-                          {initialsOf(transformedUser.fullName)}
-                        </div>
-                      );
-                    })()
-                  )}
-                </div>
-                <button className="avatar-edit" aria-label="Change profile photo">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="head-main">
-                <h1 className="name">
-                  {transformedUser.fullName}
-                  {transformedUser.verified && (
-                    <svg className="verified" width="19" height="19" viewBox="0 0 24 24" role="img" aria-label="Verified account">
-                      <path fill="currentColor" d="M12 1.7l2.5 1.9 3.1-.3 1 3 2.7 1.6-1.1 3 1.1 3-2.7 1.6-1 3-3.1-.3L12 22.3l-2.5-1.9-3.1.3-1-3L2.7 16.2l1.1-3-1.1-3 2.7-1.6 1-3 3.1.3z" />
-                      <path fill="#fff" d="M10.9 15.5l-3-3 1.3-1.3 1.7 1.7 4.2-4.2 1.3 1.3z" />
-                    </svg>
-                  )}
-                </h1>
-                <div className="handle">@{transformedUser.username}</div>
-              </div>
-
-              <div className="head-actions">
-                <button className="btn btn--primary" onClick={() => setEditModalOpen(true)}>
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 8 }}>
-                    <path d="M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
-                  Edit profile
-                </button>
-                <button className="btn" onClick={() => showToast('Profile link copied')}>
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 8 }}>
-                    <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13" />
-                  </svg>
-                  Share profile
-                </button>
-                <button className="btn btn--icon" aria-label="Account settings" title="Account settings">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <p className="bio">{transformedUser.bio}</p>
-
-            {transformedUser.location && (
-              <div className="meta-row">
-                <span className="meta-item">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-                  </svg>
-                  {transformedUser.location}
-                </span>
-              </div>
-            )}
-
-            {transformedUser.interests && transformedUser.interests.length > 0 && (
-              <div className="tags">
-                {transformedUser.interests.map(t => <span className="tag" key={t}>{t}</span>)}
-              </div>
-            )}
-
-            <div className="membership">
-              <div>
-                <div className="membership__label">Membership no.</div>
-                <div className="membership__value">
-                  {transformedUser.membershipNumber}
-                  <button className="copy-btn" onClick={copyMembership} aria-label="Copy membership number" title="Copy membership number">
-                    {copied ? (
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                      </svg>
-                    )}
-                  </button>
+      {/* Personal Panel */}
+      {currentPanel === 'personal' && (
+        <section className="panel active">
+          <div className="section-head">
+            <h2>Personal information</h2>
+            <p>This is what other people see when they discover you. Optional fields can be filled in whenever you like.</p>
+          </div>
+          <div className="card">
+            <div className="card-head"><div><h3>Profile photo</h3><p>Your photo appears on your public profile.</p></div></div>
+            <div className="card-body">
+              <div className="form-grid">
+                <div className="field full">
+                  <label>Profile picture</label>
+                  <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePersonalImageSelected('profile_image')} />
+                  <div className="upload-row" onClick={() => photoInputRef.current?.click()}>
+                    <div className="upload-preview avatar-prev" style={p.photo ? { backgroundImage: `url(${p.photo})` } : {}}>{p.photo ? '' : <User size={20} />}</div>
+                    <div className="upload-info">
+                      <strong>{p.photo ? 'Replace profile picture' : 'Upload profile picture'}</strong>
+                      <span>Square image · JPG or PNG · up to 5MB</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div className="membership__divider" />
-              <div>
-                <div className="membership__label">Member since</div>
-                <div style={{ fontSize: 14, fontWeight: 550 }}>{fmtDate(transformedUser.joinedAt)}</div>
-              </div>
-              <div className="membership__divider" />
-              <div>
-                <div className="membership__label">Status</div>
-                <span className="pill pill--ok pill--dot">{transformedUser.membershipStatus}</span>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Account details</h3><p>Your username and email on Trendorabay.</p></div></div>
+            <div className="card-body">
+              <div className="form-grid">
+                <div className="field">
+                  <label>Username</label>
+                  <input type="text" value={p.username} readOnly />
+                  <div className="hint">Your public profile link: trendorabay.com/u/{p.username}</div>
+                </div>
+                <div className="field">
+                  <label>Email address</label>
+                  <div className="row">
+                    <input type="email" value={p.email} readOnly />
+                    <span className="cap-status on" style={{ flex: 'none' }}><CheckCircle2 size={11} /> Verified</span>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="stats">
-              <div className="stat">
-                <div className="stat__value">{nf(stats.posts)}</div>
-                <div className="stat__label">Posts</div>
+          <div className="card">
+            <div className="card-head"><div><h3>Basic information</h3><p>Your name and where you're based.</p></div></div>
+            <div className="card-body">
+              <div className="form-grid">
+                <div className="field"><label>Full name</label><input type="text" value={(personalDraft || p).fullName} onChange={(e) => updatePersonal('fullName', e.target.value)} /></div>
+                <div className="field"><label>Phone number</label><input type="tel" value={(personalDraft || p).phone} onChange={(e) => updatePersonal('phone', e.target.value)} placeholder="+254 700 000 000" /></div>
+                <div className="field"><label>Country</label><input type="text" value={(personalDraft || p).country} onChange={(e) => updatePersonal('country', e.target.value)} placeholder="Kenya" /></div>
+                <div className="field"><label>City</label><input type="text" value={(personalDraft || p).city} onChange={(e) => updatePersonal('city', e.target.value)} placeholder="Nairobi" /></div>
               </div>
-              <div className="stat">
-                <div className="stat__value">{nf(stats.discussions)}</div>
-                <div className="stat__label">Discussions</div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>About you</h3><p>A short biography and website.</p></div></div>
+            <div className="card-body">
+              <div className="form-grid">
+                <div className="field full">
+                  <label>Short biography</label>
+                  <textarea rows={3} placeholder="Tell people who you are and what you do." value={(personalDraft || p).bio} onChange={(e) => updatePersonal('bio', e.target.value)}></textarea>
+                  <div className="hint">Appears under your name. 160 characters max.</div>
+                </div>
+                <div className="field full"><label>Website</label><input type="text" value={(personalDraft || p).website} onChange={(e) => updatePersonal('website', e.target.value)} placeholder="yoursite.com" /></div>
               </div>
-              <div className="stat">
-                <div className="stat__value">{nf(stats.communities)}</div>
-                <div className="stat__label">Communities</div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Social media</h3><p>Links displayed on your public profile.</p></div></div>
+            <div className="card-body">
+              <div className="form-grid">
+                <div className="field"><label>Instagram</label><input type="text" value={(personalDraft || p).social.instagram} onChange={(e) => updateSocial('instagram', e.target.value)} placeholder="@handle" /></div>
+                <div className="field"><label>X (Twitter)</label><input type="text" value={(personalDraft || p).social.x} onChange={(e) => updateSocial('x', e.target.value)} placeholder="@handle" /></div>
+                <div className="field"><label>LinkedIn</label><input type="text" value={(personalDraft || p).social.linkedin} onChange={(e) => updateSocial('linkedin', e.target.value)} placeholder="in/handle" /></div>
+                <div className="field"><label>Facebook</label><input type="text" value={(personalDraft || p).social.facebook} onChange={(e) => updateSocial('facebook', e.target.value)} placeholder="@handle" /></div>
               </div>
-              <div className="stat">
-                <div className="stat__value">{nf(stats.followers)}</div>
-                <div className="stat__label">Followers</div>
+            </div>
+          </div>
+
+          <div className="form-actions" style={{ marginTop: 0 }}>
+            <button className="btn btn-ghost" onClick={() => setPersonalDraft(JSON.parse(JSON.stringify(state.personal)))}>Cancel</button>
+            <button className="btn btn-solid" onClick={savePersonal} disabled={saving}><Check size={14} /> {saving ? 'Saving...' : 'Save changes'}</button>
+          </div>
+        </section>
+      )}
+
+      {/* Profiles Panel */}
+      {currentPanel === 'profiles' && (
+        <section className="panel active">
+          <div className="profiles-layout">
+            <div className="section-head">
+              <h2>My profiles</h2>
+              <p>One account, many capabilities. Activate the profiles you need — you can turn any of them on or off at any time. All profiles belong to your single Trendorabay account.</p>
+            </div>
+            <div className="profiles-grid">
+            {['creator', 'business', 'seller'].map(id => {
+              const meta = CAP_META[id];
+              const cap = state[id];
+              const active = cap.active;
+              const Icon = meta.icon;
+              return (
+                <div key={id} className={`cap-card ${active ? 'active' : ''}`}>
+                  <div className="cap-top">
+                    <div className="cap-icon"><Icon size={20} /></div>
+                    <div className="cap-body-info">
+                      <h3>{meta.name}</h3>
+                      <p>{meta.blurb}</p>
+                    </div>
+                    <div className={`cap-status ${active ? 'on' : ''}`}>
+                      {active ? <CheckCircle2 size={11} /> : <Circle size={11} />} {active ? 'Active' : 'Not activated'}
+                    </div>
+                  </div>
+                  <div className="cap-includes">
+                    {meta.includes.map((item, i) => (
+                      <span key={i}>{active ? <Check size={12} /> : <Circle size={12} style={{ color: 'var(--muted)' }} />} {item}</span>
+                    ))}
+                  </div>
+                  <div className="cap-actions">
+                    <div className="cap-actions-left">
+                      {active && <button className="btn btn-outline btn-sm" onClick={() => viewPublicProfile(id)}><Eye size={14} /> View public</button>}
+                    </div>
+                    <div className="cap-actions-right">
+                      {active ? (
+                        <>
+                          <button className="btn btn-ghost btn-sm" onClick={() => deactivateCap(id)}>Turn off</button>
+                          <button className="btn btn-solid btn-sm" onClick={() => openCapModal(id)}><Pencil size={14} /> Manage</button>
+                        </>
+                      ) : capHasData(id) ? (
+                        <button className="btn btn-solid btn-sm" onClick={() => reactivateCap(id)}>Turn back on</button>
+                      ) : (
+                        <button className="btn btn-solid btn-sm" onClick={() => openCapModal(id)}><Plus size={14} /> {meta.kicker}</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Privacy Panel */}
+      {currentPanel === 'privacy' && (
+        <section className="panel active">
+          <div className="section-head">
+            <h2>Privacy & visibility</h2>
+            <p>Control who can see your profile and how people can reach you. These settings apply across all your profiles.</p>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Public profile</h3><p>Control whether your profile is visible to visitors.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Public profile</strong>
+                  <span>Your profile is visible to anyone on the internet.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
               </div>
-              <div className="stat">
-                <div className="stat__value">{nf(stats.following)}</div>
-                <div className="stat__label">Following</div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Appear in directory</strong>
+                  <span>Your profile shows up in Trendorabay searches and directories.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Personal information visibility</h3><p>Choose which personal details to display publicly.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Show email address</strong>
+                  <span>Display your email on your public profile.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Show phone number</strong>
+                  <span>Display your phone number on your public profile.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Show location</strong>
+                  <span>Display your city and country on your public profile.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Profile visibility</h3><p>Choose which profiles are visible publicly.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Creator profile</strong>
+                  <span>Show your creator profile in the Creators directory.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Business profile</strong>
+                  <span>Show your business in the Business Directory.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Seller store</strong>
+                  <span>Show your store publicly on the marketplace.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Contact preferences</h3><p>Control how people can reach you.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Allow hire requests</strong>
+                  <span>Anyone can send you a hire request from your profile.</span>
+                </div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
               </div>
             </div>
           </div>
         </section>
+      )}
 
-        {/* Tabs */}
-        <div className="tabs-wrap">
-          <div className="tabs" role="tablist" aria-label="Profile sections">
-            {tabs.map(t => (
-              <button
-                key={t.key}
-                role="tab"
-                aria-selected={activeTab === t.key}
-                className="tab"
-                onClick={() => setActiveTab(t.key)}
-              >
-                {t.label}
-                {t.count !== undefined && <span className="tab__count">{t.count}</span>}
-              </button>
-            ))}
+      {/* Account Panel */}
+      {currentPanel === 'account' && (
+        <section className="panel active">
+          <div className="section-head">
+            <h2>Account settings</h2>
+            <p>Manage your login details, security and account.</p>
           </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Login & security</h3><p>Your account credentials.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info"><strong>Email address</strong><span>{p.email} · Verified</span></div>
+                <button className="btn btn-outline btn-sm" onClick={() => setCurrentPanel('personal')}>Change</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info"><strong>Password</strong><span>Last changed 3 months ago</span></div>
+                <button className="btn btn-outline btn-sm" onClick={() => { setPasswordDraft({ currentPassword: '', newPassword: '', confirmPassword: '' }); setModalOpen('password'); }}>Change</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info"><strong>Two-factor authentication</strong><span>Coming soon — add an extra layer of security to your account.</span></div>
+                <button className="btn btn-outline btn-sm" disabled style={{ opacity: 0.5 }}>Soon</button>
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-head"><div><h3>Membership</h3><p>Your unique Trendorabay identifier.</p></div></div>
+            <div className="card-body">
+              <div className="setting-row">
+                <div className="setting-info">
+                  <strong>Membership number</strong>
+                  <span style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: '11.5px' }}>{state.user.membershipNumber}</span>
+                </div>
+                <button className="btn btn-outline btn-sm" onClick={() => copyText(state.user.membershipNumber)}><Copy size={14} /> Copy</button>
+              </div>
+              <div className="setting-row">
+                <div className="setting-info"><strong>Member since</strong><span>{new Date(state.user.createdAt).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' })}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="card danger-card">
+            <div className="card-head"><div><h3>Danger zone</h3><p>These actions affect access to your account.</p></div></div>
+            <div className="card-body">
+              <div className="danger-row">
+                <div className="danger-row-info"><strong>Deactivate account</strong><span>Hide your profile until you reactivate. Nothing is deleted.</span></div>
+                <button className="btn btn-outline btn-sm" onClick={deactivateAccount}>Deactivate</button>
+              </div>
+              <div className="danger-row">
+                <div className="danger-row-info"><strong>Delete account</strong><span>Permanently remove your profile, listings and data.</span></div>
+                <button className="btn btn-danger btn-sm" onClick={deleteAccount}>Delete account</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Toast */}
+      {toast && (
+        <div className={`toast show ${toast.type}`}>
+          {toast.type === 'error' && <AlertCircle size={15} />}
+          {toast.type === 'success' && <CheckCircle2 size={15} />}
+          {toast.type === 'info' && <Circle size={15} />}
+          <span>{toast.msg}</span>
         </div>
+      )}
 
-        {/* Tab Content */}
-        <div className="panel">
-          {activeTab === 'overview' && (
-            <div className="overview-grid">
-              <div className="stack">
-                <div className="card">
-                  <div className="card__head">
-                    <div className="card__title">Recent posts</div>
-                    <button className="card__link" onClick={() => setActiveTab('posts')}>
-                      View all
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 4 }}>
-                        <path d="M5 12h14 M13 6l6 6-6 6" />
-                      </svg>
-                    </button>
-                  </div>
-                  {posts.length > 0 ? posts.slice(0, 2).map(p => (
-                    <article className="post" key={p.id}>
-                      <header className="post__head">
-                        <div className="avatar-sm" style={{ width: 40, height: 40, background: `linear-gradient(140deg, hsl(${hashString(transformedUser.fullName) % 360} 32% 34%), hsl(${(hashString(transformedUser.fullName) + 42) % 360} 40% 18%))` }}>
-                          {initialsOf(transformedUser.fullName)}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="post__name">
-                            {transformedUser.fullName}
-                            {transformedUser.verified && (
-                              <svg className="verified" width="16" height="16" viewBox="0 0 24 24">
-                                <path fill="currentColor" d="M12 1.7l2.5 1.9 3.1-.3 1 3 2.7 1.6-1.1 3 1.1 3-2.7 1.6-1 3-3.1-.3L12 22.3l-2.5-1.9-3.1.3-1-3L2.7 16.2l1.1-3-1.1-3 2.7-1.6 1-3 3.1.3z" />
-                                <path fill="#fff" d="M10.9 15.5l-3-3 1.3-1.3 1.7 1.7 4.2-4.2 1.3 1.3z" />
-                              </svg>
-                            )}
+      {/* Hidden input for capability image uploads */}
+      <input ref={capImageInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleCapImageSelected} />
+
+      {/* Capability Modal */}
+      {modalOpen === 'cap' && (
+        <div className="overlay open" onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(null); }}>
+          <div className="modal" role="dialog" aria-modal="true">
+            <button className="modal-close" onClick={() => setModalOpen(null)}><X size={14} /></button>
+            <div className="modal-body">
+              <h2>{CAP_META[capDraftId].name}</h2>
+              <p>{state[capDraftId].active ? 'Update your details below. Changes go live on your public profile immediately.' : 'Complete the details below to activate this profile. You can edit everything later.'}</p>
+              <form onSubmit={saveCap}>
+                <div className="form-grid">
+                  {CAP_META[capDraftId].fields.map(field => (
+                    <div key={field.key} className={field.type === 'image' ? 'field full' : 'field'}>
+                      <label>{field.label}{field.required ? ' *' : ''}</label>
+                      {field.type === 'image' ? (
+                        <div className="upload-row" onClick={() => openCapImagePicker(field.key)}>
+                          <div className={`upload-preview ${field.kind === 'cover' ? 'cover-prev' : 'avatar-prev'}`} style={capDraft[field.key] ? { backgroundImage: `url(${capDraft[field.key]})` } : {}}>
+                            {capDraft[field.key] ? '' : <User size={20} />}
                           </div>
-                          <div className="post__meta">@{transformedUser.username} · {relTime(p.created_at)} · {p.community_name}</div>
-                        </div>
-                      </header>
-                      <p className="post__body">{p.content}</p>
-                      {p.image_url && <div className="post__media" style={{ backgroundImage: `url(${p.image_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
-                      <footer className="post__foot">
-                        <button className="post__act">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
-                          </svg>
-                          {p.likes_count}
-                        </button>
-                        <button className="post__act">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                          </svg>
-                          {p.comments_count}
-                        </button>
-                      </footer>
-                    </article>
-                  )) : (
-                    <div className="empty">
-                      <div className="empty__icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                        </svg>
-                      </div>
-                      <div className="empty__title">No posts yet</div>
-                      <div className="empty__text">You haven't shared anything yet. Create your first post and join the conversation.</div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="card">
-                  <div className="card__head"><div className="card__title">Recent activity</div></div>
-                  {activity.length > 0 ? activity.map(a => (
-                    <div className="activity" key={a.id}>
-                      <div className="activity__dot">
-                        {a.activity_type === 'post' ? (
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                          </svg>
-                        ) : a.activity_type === 'community' ? (
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" />
-                          </svg>
-                        ) : a.activity_type === 'saved' ? (
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
-                          </svg>
-                        ) : (
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                          </svg>
-                        )}
-                      </div>
-                      <div>
-                        <div className="activity__text">{a.activity_text}</div>
-                        <div className="activity__time">{relTime(a.created_at)}</div>
-                      </div>
-                    </div>
-                  )) : (
-                    <div className="empty">
-                      <div className="empty__icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                        </svg>
-                      </div>
-                      <div className="empty__title">No recent activity</div>
-                      <div className="empty__text">Your activity will appear here as you use the platform.</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="stack">
-                <div className="card">
-                  <div className="card__head"><div className="card__title">Profile summary</div></div>
-                  <div className="card__body">
-                    <p style={{ fontSize: 14, color: '#3A3F47', lineHeight: 1.62 }}>{transformedUser.bio}</p>
-                    <div className="divider" style={{ margin: '18px 0' }} />
-                    <div className="kv"><span className="kv__k">Location</span><span className="kv__v">{transformedUser.location || '—'}</span></div>
-                    <div className="kv"><span className="kv__k">Member since</span><span className="kv__v">{fmtDate(transformedUser.joinedAt)}</span></div>
-                    <div className="kv"><span className="kv__k">Membership</span><span className="kv__v" style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{transformedUser.membershipNumber}</span></div>
-                  </div>
-                </div>
-
-                <div className="card">
-                  <div className="card__head">
-                    <div className="card__title">Recently joined</div>
-                    <button className="card__link" onClick={() => setActiveTab('communities')}>
-                      View all
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 4 }}>
-                        <path d="M5 12h14 M13 6l6 6-6 6" />
-                      </svg>
-                    </button>
-                  </div>
-                  {communities.slice(-2).reverse().map(c => {
-                    const hue1 = hashString(c.name) % 360;
-                    const hue2 = (hashString(c.name) + 40) % 360;
-                    return (
-                      <div className="activity" key={c.id}>
-                        <div className="comm__icon" style={{ 
-                          width: 34, height: 34, fontSize: 12,
-                          background: `linear-gradient(140deg, hsl(${hue1} 42% 44%), hsl(${hue2} 46% 26%))` 
-                        }}>
-                          {initialsOf(c.name)}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div className="activity__text"><b>{c.name}</b></div>
-                          <div className="activity__time">Joined {relTime(c.joined_at)}</div>
-                        </div>
-                        <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }}>
-                          Visit
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'posts' && (
-            <div className="stack">
-              <div className="card">
-                {posts.length > 0 ? posts.map(p => {
-                  const hue1 = hashString(transformedUser.fullName) % 360;
-                  const hue2 = (hashString(transformedUser.fullName) + 42) % 360;
-                  return (
-                    <article className="post" key={p.id}>
-                      <header className="post__head">
-                        <div className="avatar-sm" style={{ width: 40, height: 40, background: `linear-gradient(140deg, hsl(${hue1} 32% 34%), hsl(${hue2} 40% 18%))` }}>
-                          {initialsOf(transformedUser.fullName)}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="post__name">
-                            {transformedUser.fullName}
-                            {transformedUser.verified && (
-                              <svg className="verified" width="16" height="16" viewBox="0 0 24 24">
-                                <path fill="currentColor" d="M12 1.7l2.5 1.9 3.1-.3 1 3 2.7 1.6-1.1 3 1.1 3-2.7 1.6-1 3-3.1-.3L12 22.3l-2.5-1.9-3.1.3-1-3L2.7 16.2l1.1-3-1.1-3 2.7-1.6 1-3 3.1.3z" />
-                                <path fill="#fff" d="M10.9 15.5l-3-3 1.3-1.3 1.7 1.7 4.2-4.2 1.3 1.3z" />
-                              </svg>
-                            )}
-                          </div>
-                          <div className="post__meta">@{transformedUser.username} · {relTime(p.created_at)} · {p.community_name}</div>
-                        </div>
-                      </header>
-                      <p className="post__body">{p.content}</p>
-                      {p.image_url && <div className="post__media" style={{ backgroundImage: `url(${p.image_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
-                      <footer className="post__foot">
-                        <button className="post__act">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
-                          </svg>
-                          {p.likes_count}
-                        </button>
-                        <button className="post__act">
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 6 }}>
-                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                          </svg>
-                          {p.comments_count}
-                        </button>
-                      </footer>
-                    </article>
-                  );
-                }) : (
-                  <div className="empty">
-                    <div className="empty__icon">
-                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                      </svg>
-                    </div>
-                    <div className="empty__title">No posts yet</div>
-                    <div className="empty__text">You haven't shared anything yet. Create your first post and join the conversation.</div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'communities' && (
-            <div className="card">
-              {communities.length > 0 ? (
-                <div className="comm-grid">
-                  {communities.map(c => {
-                    const hue1 = hashString(c.name) % 360;
-                    const hue2 = (hashString(c.name) + 40) % 360;
-                    return (
-                      <div className="comm" key={c.id}>
-                        <div className="comm__icon" style={{ 
-                          background: `linear-gradient(140deg, hsl(${hue1} 42% 44%), hsl(${hue2} 46% 26%))` 
-                        }}>
-                          {initialsOf(c.name)}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div className="comm__name">{c.name}</div>
-                          <div className="comm__desc">{c.description}</div>
-                          <div className="comm__meta">
-                            <span>Joined {relTime(c.joined_at)}</span>
+                          <div className="upload-info">
+                            <strong>{capDraft[field.key] ? 'Replace image' : 'Upload image'}</strong>
+                            <span>{field.kind === 'cover' ? 'Wide image · at least 1200×400' : 'Square image · JPG or PNG · up to 5MB'}</span>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="empty">
-                  <div className="empty__icon">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75" />
-                    </svg>
-                  </div>
-                  <div className="empty__title">No communities yet</div>
-                  <div className="empty__text">Join communities to connect with like-minded people.</div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'saved' && (
-            <div className="card">
-              {saved.length > 0 ? saved.map(s => (
-                <div className="saved" key={s.id}>
-                  <div className="saved__main">
-                    <div className="saved__title">{s.title}</div>
-                    <div className="saved__meta">
-                      <span className="badge badge--reply">{s.item_type}</span>
-                      <span>{s.source}</span>
-                      <span>Saved {relTime(s.saved_at)}</span>
+                      ) : field.type === 'select' ? (
+                        <select value={capDraft[field.key] || ''} onChange={(e) => setCapDraft(prev => ({ ...prev, [field.key]: e.target.value }))}>
+                          <option value="">Select…</option>
+                          {field.options.map(opt => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      ) : field.type === 'textarea' ? (
+                        <textarea rows={3} placeholder={field.placeholder || ''} value={capDraft[field.key] || ''} onChange={(e) => setCapDraft(prev => ({ ...prev, [field.key]: e.target.value }))}></textarea>
+                      ) : (
+                        <input type={field.type || 'text'} value={capDraft[field.key] || ''} placeholder={field.placeholder || ''} onChange={(e) => setCapDraft(prev => ({ ...prev, [field.key]: e.target.value }))} />
+                      )}
+                      {field.hint && <div className="hint">{field.hint}</div>}
                     </div>
-                  </div>
-                  <button className="saved__remove" onClick={() => {
-                    apiRequest.delete(`/users/saved/${s.id}`).then(() => {
-                      setSaved(saved.filter(item => item.id !== s.id));
-                      showToast('Removed from saved');
-                    });
-                  }} aria-label="Remove from saved">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 6h18 M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6 M10 11v6 M14 11v6" />
-                    </svg>
-                  </button>
-                </div>
-              )) : (
-                <div className="empty">
-                  <div className="empty__icon">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
-                    </svg>
-                  </div>
-                  <div className="empty__title">No saved items</div>
-                  <div className="empty__text">Items you save will appear here.</div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'discussions' && (
-            <div className="card">
-              <div className="card__head"><div className="card__title">Discussions</div><span className="tab__count">{stats.discussions}</span></div>
-              <div className="empty">
-                <div className="empty__icon">
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-4-.9L3 21l1.9-4.6a8.4 8.4 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" />
-                  </svg>
-                </div>
-                <div className="empty__title">No discussions yet</div>
-                <div className="empty__text">Start a discussion in one of your communities and it will appear here.</div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'about' && (
-            <div className="card">
-              <div className="card__body">
-                <div className="kv"><span className="kv__k">Full name</span><span className="kv__v">{transformedUser.fullName}</span></div>
-                <div className="kv"><span className="kv__k">Username</span><span className="kv__v">@{transformedUser.username}</span></div>
-                <div className="kv"><span className="kv__k">Email</span><span className="kv__v">{transformedUser.email}</span></div>
-                <div className="kv"><span className="kv__k">Location</span><span className="kv__v">{transformedUser.location}</span></div>
-                <div className="kv"><span className="kv__k">Member since</span><span className="kv__v">{fmtDate(transformedUser.joinedAt)}</span></div>
-                <div className="kv"><span className="kv__k">Membership number</span><span className="kv__v" style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>{transformedUser.membershipNumber}</span></div>
-                <div className="kv"><span className="kv__k">Membership status</span><span className="kv__v">{transformedUser.membershipStatus}</span></div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Edit Profile Modal */}
-      {editModalOpen && (
-        <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) setEditModalOpen(false); }}>
-          <div className="modal" role="dialog" aria-modal="true" aria-label="Edit profile">
-            <div className="modal__head">
-              <div>
-                <div className="modal__title">Edit profile</div>
-                <div className="modal__sub">Update your profile information</div>
-              </div>
-              <button className="icon-btn" onClick={() => setEditModalOpen(false)} aria-label="Close dialog">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 6 6 18 M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="modal__body">
-              <div className="field">
-                <label className="label">Full name</label>
-                <input className="input" defaultValue={transformedUser.fullName} />
-              </div>
-              <div className="field">
-                <label className="label">Username</label>
-                <div className="locked">
-                  <strong>@{transformedUser.username}</strong>
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 10 }}>
-                    <path d="M5 11h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
-                </div>
-              </div>
-              <div className="field">
-                <label className="label">Bio</label>
-                <textarea className="textarea" defaultValue={transformedUser.bio} rows="4" />
-              </div>
-              <div className="field">
-                <label className="label">Location</label>
-                <input className="input" defaultValue={transformedUser.location} />
-              </div>
-              <div className="field">
-                <label className="label">Interests</label>
-                <div className="chip-input">
-                  {transformedUser.interests.map(tag => (
-                    <span className="chip" key={tag}>
-                      {tag}
-                      <button>
-                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M18 6 6 18 M6 6l12 12" />
-                        </svg>
-                      </button>
-                    </span>
                   ))}
-                  <input placeholder="Add interest..." />
                 </div>
-              </div>
-            </div>
-            <div className="modal__foot">
-              <button className="btn" onClick={() => setEditModalOpen(false)}>Cancel</button>
-              <button className="btn btn--primary" onClick={() => { setEditModalOpen(false); showToast('Profile updated'); }}>Save changes</button>
+                <div className="modal-actions">
+                  <button type="button" className="btn btn-ghost" onClick={() => setModalOpen(null)}>Cancel</button>
+                  <button type="submit" className="btn btn-solid">{state[capDraftId].active ? 'Save changes' : 'Activate'}</button>
+                </div>
+              </form>
             </div>
           </div>
         </div>
       )}
-    </div>
+
+      {/* Password Change Modal */}
+      {modalOpen === 'password' && (
+        <div className="overlay open" onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(null); }}>
+          <div className="modal modal-sm" role="dialog" aria-modal="true">
+            <button className="modal-close" onClick={() => setModalOpen(null)}><X size={14} /></button>
+            <div className="modal-body">
+              <h2>Change password</h2>
+              <p>Enter your current password and choose a new one.</p>
+              <div className="form-grid">
+                <div className="field full">
+                  <label>Current password</label>
+                  <input type="password" value={passwordDraft.currentPassword} onChange={(e) => setPasswordDraft(prev => ({ ...prev, currentPassword: e.target.value }))} />
+                </div>
+                <div className="field full">
+                  <label>New password</label>
+                  <input type="password" value={passwordDraft.newPassword} onChange={(e) => setPasswordDraft(prev => ({ ...prev, newPassword: e.target.value }))} />
+                </div>
+                <div className="field full">
+                  <label>Confirm new password</label>
+                  <input type="password" value={passwordDraft.confirmPassword} onChange={(e) => setPasswordDraft(prev => ({ ...prev, confirmPassword: e.target.value }))} />
+                </div>
+              </div>
+              <div className="modal-actions">
+                <button className="btn btn-ghost" onClick={() => setModalOpen(null)}>Cancel</button>
+                <button className="btn btn-solid" onClick={changePassword} disabled={saving}>{saving ? 'Updating...' : 'Update password'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Modal */}
+      {modalOpen === 'confirm' && (
+        <div className="overlay open" onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(null); }}>
+          <div className="modal modal-sm" role="dialog" aria-modal="true">
+            <div className="modal-body">
+              <h2>{confirmModal.title}</h2>
+              <p>{confirmModal.message}</p>
+              {confirmModal.passwordConfirm && (
+                <div className="field full" style={{ marginBottom: '14px' }}>
+                  <label>Password</label>
+                  <input type="password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} placeholder="Enter your password" />
+                </div>
+              )}
+              <div className="modal-actions">
+                <button className="btn btn-ghost" onClick={() => setModalOpen(null)}>Cancel</button>
+                <button className={`btn ${confirmModal.danger ? 'btn-danger' : 'btn-solid'}`} onClick={runConfirm}>{confirmModal.label}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
   );
 };
 

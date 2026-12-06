@@ -1,6 +1,6 @@
 import express from 'express';
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
-import auth from '../middleware/auth.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -25,7 +25,7 @@ const formatDateRange = (days = 30) => {
 };
 
 // GET /api/analytics/summary - Analytics Summary (page views, unique visitors, avg time on page)
-router.get('/summary', auth, async (req, res, next) => {
+router.get('/summary', adminAuth, async (req, res, next) => {
   try {
     const propertyId = getPropertyId();
     if (!propertyId) {
@@ -77,7 +77,7 @@ router.get('/summary', auth, async (req, res, next) => {
 });
 
 // GET /api/analytics/traffic-sources - Traffic Sources breakdown
-router.get('/traffic-sources', auth, async (req, res, next) => {
+router.get('/traffic-sources', adminAuth, async (req, res, next) => {
   try {
     const propertyId = getPropertyId();
     if (!propertyId) {
@@ -135,7 +135,7 @@ router.get('/traffic-sources', auth, async (req, res, next) => {
 });
 
 // GET /api/analytics/devices - Device types distribution
-router.get('/devices', auth, async (req, res, next) => {
+router.get('/devices', adminAuth, async (req, res, next) => {
   try {
     const propertyId = getPropertyId();
     if (!propertyId) {
@@ -193,7 +193,7 @@ router.get('/devices', auth, async (req, res, next) => {
 });
 
 // GET /api/analytics/countries - Geographic distribution
-router.get('/countries', auth, async (req, res, next) => {
+router.get('/countries', adminAuth, async (req, res, next) => {
   try {
     const propertyId = getPropertyId();
     if (!propertyId) {
@@ -253,7 +253,7 @@ router.get('/countries', auth, async (req, res, next) => {
 });
 
 // GET /api/analytics/dashboard - Combined dashboard data
-router.get('/dashboard', auth, async (req, res, next) => {
+router.get('/dashboard', adminAuth, async (req, res, next) => {
   try {
     const propertyId = getPropertyId();
     if (!propertyId) {

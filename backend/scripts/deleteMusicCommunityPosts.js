@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 const deleteMusicCommunityPosts = async () => {
   try {
-    console.log('Finding music community...');
     
     // Find the music community by slug
     const [communities] = await pool.query(
@@ -11,7 +10,6 @@ const deleteMusicCommunityPosts = async () => {
     );
 
     if (communities.length === 0) {
-      console.log('Music community not found');
       process.exit(0);
     }
 

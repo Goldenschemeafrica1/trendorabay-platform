@@ -35,7 +35,6 @@ const indexes = [
 ];
 
 async function addIndexes() {
-  console.log('Adding performance indexes...');
   
   for (let i = 0; i < indexes.length; i++) {
     try {

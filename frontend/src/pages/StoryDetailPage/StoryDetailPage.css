@@ -226,7 +226,7 @@ html {
 .hero-figure {
   margin: 0 auto 38px;
   width: 100%;
-  max-width: 600px;
+  max-width: 760px;
 }
 
 .hero-figure .frame {
@@ -239,14 +239,18 @@ html {
 
 .hero-figure img {
   width: 100%;
-  aspect-ratio: 21/9;
+  aspect-ratio: 16/9;
   object-fit: cover;
   object-position: center 42%;
 }
 
 /* ---------- ARTICLE METADATA ---------- */
 .article-metadata {
-  padding: 24px 0 32px;
+  padding: 0 0 32px;
+}
+
+.article-metadata .narrow {
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -261,12 +265,12 @@ html {
 .author-info {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .author-avatar {
-  width: 48px;
-  height: 48px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   object-fit: cover;
   background: #e5e5e5;
@@ -275,18 +279,18 @@ html {
 .author-details {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .author-name {
-  font-size: 14px;
+  font-size: 10px;
   font-weight: 700;
   color: #111;
   letter-spacing: -0.01em;
 }
 
 .author-label {
-  font-size: 11px;
+  font-size: 8px;
   color: #888;
   font-weight: 500;
 }
@@ -653,6 +657,11 @@ html {
   margin: 0;
 }
 
+/* ---------- ADVERTISEMENT ---------- */
+.story-ad {
+  padding: 0 0 24px;
+}
+
 /* ---------- ENGAGEMENT (like / comment / share) ---------- */
 .engage-section {
   margin-top: -24px;
@@ -662,46 +671,49 @@ html {
 .engage-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 4px;
   flex-wrap: wrap;
-  background: var(--soft);
+  background: #fff;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 10px;
+  border-radius: 4px;
+  padding: 4px 8px;
 }
 
 .engage-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border: 1px solid #e0e0e0;
-  background: #fff;
-  color: #111;
-  border-radius: 999px;
-  padding: 10px 18px;
-  font-size: 13px;
-  font-weight: 800;
-  transition: 0.2s;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.15s;
   white-space: nowrap;
 }
 
 .engage-btn:hover {
-  background: #111;
-  color: #fff;
-  border-color: #111;
+  background: var(--soft);
+  color: var(--ink);
 }
 
 .engage-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
 }
 
 .engage-btn.active {
-  background: #111;
-  color: #fff;
-  border-color: #111;
+  color: #c0392b;
+}
+
+.engage-btn.active.saved {
+  color: #b4472a;
 }
 
 .engage-btn.active svg {
@@ -709,21 +721,8 @@ html {
 }
 
 .engage-btn .eng-count {
-  font-size: 11px;
-  font-weight: 800;
-  color: #666;
-  background: #f0f0ec;
-  border-radius: 999px;
-  padding: 2px 8px;
-  min-width: 24px;
-  text-align: center;
-  transition: 0.2s;
-}
-
-.engage-btn:hover .eng-count,
-.engage-btn.active .eng-count {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
 @keyframes heartPop {
@@ -796,7 +795,7 @@ html {
 .comment-panel {
   margin-top: 18px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 4px;
   padding: 22px;
   background: #fff;
   animation: fadeUp 0.25s ease;
@@ -818,7 +817,7 @@ html {
 .comment-form textarea {
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 4px;
   padding: 12px 14px;
   font-size: 14px;
   background: #fff;
@@ -837,7 +836,7 @@ html {
   background: #111;
   color: #fff;
   border: none;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 8px 16px;
   font-size: 12px;
   font-weight: 700;
@@ -1012,7 +1011,7 @@ html {
   scroll-snap-align: start;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 4px;
   overflow: hidden;
   transition: 0.25s;
   cursor: pointer;
@@ -1065,10 +1064,16 @@ html {
 }
 
 .related-card h3 {
-  font-size: 13px;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 12px;
   line-height: 1.35;
   letter-spacing: -0.01em;
   margin: 0 0 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .related-card p {
@@ -1077,6 +1082,11 @@ html {
   color: #666;
   margin: 0 0 10px;
   flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .related-card .meta {
@@ -1144,17 +1154,18 @@ html {
   }
 
   .metadata-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
   }
 
   .author-info {
-    width: 100%;
+    width: auto;
   }
 
   .metadata-items {
-    width: 100%;
+    width: auto;
     gap: 12px;
   }
 
@@ -1182,7 +1193,7 @@ html {
   }
 
   .hero-figure img {
-    aspect-ratio: 2.2/1;
+    aspect-ratio: 1.8/1;
     object-position: center 45%;
   }
 
@@ -1252,25 +1263,16 @@ html {
   }
 
   .engage-bar {
-    border-radius: 18px;
-    padding: 8px;
-    gap: 8px;
+    gap: 2px;
     flex-wrap: nowrap;
-    justify-content: stretch;
+    justify-content: space-between;
   }
 
   .engage-btn {
     flex: 1;
     justify-content: center;
-    padding: 11px 10px;
-    font-size: 12px;
-    border-radius: 12px;
-    gap: 6px;
-  }
-
-  .engage-btn .eng-count {
-    padding: 2px 7px;
-    font-size: 10px;
+    padding: 6px 4px;
+    gap: 5px;
   }
 
   .share-wrap {
@@ -1288,7 +1290,7 @@ html {
 
   .comment-panel {
     padding: 18px;
-    border-radius: 16px;
+    border-radius: 4px;
   }
 
   .comment-submit-btn {
@@ -1516,32 +1518,20 @@ body.dark-mode .engage-bar {
 }
 
 body.dark-mode .engage-btn {
-  background: #374151;
-  border-color: #4b5563;
-  color: #f7f7f5;
+  color: #9ca3af;
 }
 
 body.dark-mode .engage-btn:hover {
-  background: #4b5563;
-  border-color: #6b7280;
+  background: #374151;
   color: #f7f7f5;
 }
 
 body.dark-mode .engage-btn.active {
-  background: #e6ff3f;
-  border-color: #e6ff3f;
-  color: #111;
+  color: #f87171;
 }
 
-body.dark-mode .engage-btn .eng-count {
-  background: #4b5563;
-  color: #9ca3af;
-}
-
-body.dark-mode .engage-btn:hover .eng-count,
-body.dark-mode .engage-btn.active .eng-count {
-  background: rgba(17, 17, 17, 0.18);
-  color: #f7f7f5;
+body.dark-mode .engage-btn.active.saved {
+  color: #e0a86a;
 }
 
 body.dark-mode .share-menu {

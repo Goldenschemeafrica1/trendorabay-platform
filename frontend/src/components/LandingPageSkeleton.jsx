@@ -5,40 +5,25 @@ const LandingPageSkeleton = () => {
   return (
     <section className="landing-page">
       <div className="nl-container">
-        {/* Top Ad Skeleton */}
-        <div className="top-ad skeleton">
-          <div className="skeleton-image" />
-        </div>
-
-        {/* Hero Skeleton */}
-        <section className="hero-stories">
-          <div className="hero-stories-content">
-            <div className="skeleton-text skeleton-kicker" />
-            <div className="skeleton-text skeleton-title" />
-            <div className="skeleton-text skeleton-title" />
-            <div className="skeleton-text skeleton-title" />
-            <div className="skeleton-text skeleton-description" />
-            <div className="hero-stories-buttons">
-              <div className="skeleton-button" />
-              <div className="skeleton-button" />
-            </div>
-          </div>
-          <div className="hero-stories-visual">
-            <div className="hero-stories-feature skeleton">
-              <div className="skeleton-text skeleton-tag" />
-              <div className="skeleton-text skeleton-heading" />
-              <div className="skeleton-text skeleton-desc" />
-              <div className="skeleton-text skeleton-link" />
-            </div>
-            <div className="hero-stories-strip">
-              <div className="hero-stories-mini skeleton">
-                <div className="skeleton-text skeleton-mini-tag" />
-                <div className="skeleton-text skeleton-mini-title" />
+        {/* Hero Skeleton — mirrors .hero / .hero-grid / .hero-art layout */}
+        <section className="hero">
+          <div className="hero-grid">
+            <div>
+              <div className="skeleton-text skeleton-kicker" />
+              <div className="skeleton-text skeleton-title" />
+              <div className="skeleton-text skeleton-title" style={{ width: '55%' }} />
+              <div className="skeleton-text skeleton-description" />
+              <div className="skeleton-text skeleton-description" style={{ width: '70%' }} />
+              <div className="hero-cta">
+                <div className="skeleton-button skeleton-hero-btn" />
+                <div className="skeleton-button skeleton-hero-btn" />
+                <div className="skeleton-button skeleton-hero-btn" />
               </div>
-              <div className="hero-stories-mini skeleton">
-                <div className="skeleton-text skeleton-mini-tag" />
-                <div className="skeleton-text skeleton-mini-title" />
-              </div>
+            </div>
+            <div className="hero-art">
+              <div className="tile tb skeleton"><div className="skeleton-image" /></div>
+              <div className="tile tc skeleton"><div className="skeleton-image" /></div>
+              <div className="tile ta skeleton"><div className="skeleton-image" /></div>
             </div>
           </div>
         </section>
@@ -57,9 +42,15 @@ const LandingPageSkeleton = () => {
                   <div className="skeleton-text skeleton-label" />
                 </div>
                 <div className="nl-card-body">
-                  <div className="skeleton-text skeleton-tag" />
-                  <div className="skeleton-text skeleton-title" />
+                  <div className="nl-card-tags">
+                    <div className="skeleton-text skeleton-tag" />
+                    <div className="skeleton-text skeleton-country" />
+                  </div>
+                  <div className="skeleton-text skeleton-card-title" />
+                  <div className="skeleton-text skeleton-card-title" style={{ width: '65%' }} />
                   <div className="skeleton-text skeleton-excerpt" />
+                  <div className="skeleton-text skeleton-excerpt" />
+                  <div className="skeleton-text skeleton-excerpt" style={{ width: '60%' }} />
                   <div className="skeleton-text skeleton-meta" />
                 </div>
               </div>
@@ -67,15 +58,17 @@ const LandingPageSkeleton = () => {
           </div>
         </section>
 
-        {/* Community Card Skeleton */}
-        <section className="nl-section">
-          <div className="community-card skeleton">
-            <div className="community-content">
-              <div className="skeleton-text skeleton-kicker" />
-              <div className="skeleton-text skeleton-heading" />
-              <div className="skeleton-text skeleton-description" />
-              <div className="skeleton-button" />
-            </div>
+        {/* Quick Access Cards Skeleton */}
+        <section className="nl-section nl-quick-section">
+          <div className="nl-quick-access">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="nl-quick-card skeleton">
+                <div className="skeleton-text skeleton-card-title" style={{ width: '60%' }} />
+                <div className="skeleton-text skeleton-excerpt" />
+                <div className="skeleton-text skeleton-excerpt" style={{ width: '80%' }} />
+                <div className="skeleton-text skeleton-meta" />
+              </div>
+            ))}
           </div>
         </section>
 

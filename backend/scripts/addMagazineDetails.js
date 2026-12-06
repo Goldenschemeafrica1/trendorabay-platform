@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 const addDetailColumns = async () => {
   try {
-    console.log('Adding detail columns to magazines table...');
     
     // Add detail columns
     await pool.query(`
@@ -18,7 +17,6 @@ const addDetailColumns = async () => {
       ADD COLUMN IF NOT EXISTS publish_date DATE
     `);
     
-    console.log('Detail columns added successfully!');
     
     // Update existing magazines with default values
     await pool.query(`
@@ -37,13 +35,11 @@ const addDetailColumns = async () => {
          OR publish_date IS NULL
     `);
     
-    console.log('Existing magazines updated with default values!');
     
     // Verify the columns were added
     const [columns] = await pool.query(`
       SHOW COLUMNS FROM magazines
     `);
-    console.log('All columns in database:', columns.map(col => col.Field));
     
     process.exit(0);
   } catch (error) {

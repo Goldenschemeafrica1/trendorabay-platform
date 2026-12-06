@@ -54,7 +54,6 @@ const indexes = [
 ];
 
 async function runIndexes() {
-  console.log('🚀 Creating performance indexes...\n');
 
   for (let i = 0; i < indexes.length; i++) {
     const sql = indexes[i];

@@ -4,13 +4,17 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useCart } from '../store/hooks/useCart';
 import { toggleTheme } from '../store/slices/uiSlice';
 import { logout } from '../store/slices/authSlice';
+import api from '../services/api';
 import './Header.css';
 
 const navLinks = [
   { label: 'Latest', target: 'nl-latest' },
   { label: 'Communities', target: '/communities', isRoute: true },
+  { label: 'Pricing', target: '/pricing', isRoute: true },
   { label: 'Magazines', target: 'nl-magazines' },
-  { label: 'Merchandise', target: '/store', isRoute: true, badge: 'SHOP' },
+  { label: 'Marketplace', target: '/store', isRoute: true },
+  { label: 'Business', target: '/business', isRoute: true },
+  { label: 'Creators', target: '/creators', isRoute: true },
   { label: 'Podcasts', target: 'nl-podcasts' },
   { label: 'Opportunities', target: '/opportunities', isRoute: true },
 ];
@@ -25,6 +29,37 @@ const Header = ({ hideThemeToggle = false }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [hasActiveCapability, setHasActiveCapability] = useState(false);
+  const [sellerActive, setSellerActive] = useState(false);
+
+  const showDashboard = isAuthenticated && hasActiveCapability;
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let cancelled = false;
+    const checkCapabilities = async () => {
+      try {
+        const response = await api.get('/users/profile');
+        const userData = response.data?.data || response.data || {};
+        let caps = userData.capabilities;
+        if (typeof caps === 'string') {
+          try { caps = JSON.parse(caps); } catch { caps = null; }
+        }
+        const active = caps && ['creator', 'business', 'seller'].some((k) => caps[k]?.active);
+        if (!cancelled) {
+          setHasActiveCapability(!!active);
+          setSellerActive(!!caps?.seller?.active);
+        }
+      } catch {
+        if (!cancelled) {
+          setHasActiveCapability(false);
+          setSellerActive(false);
+        }
+      }
+    };
+    checkCapabilities();
+    return () => { cancelled = true; };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -45,6 +80,17 @@ const Header = ({ hideThemeToggle = false }) => {
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.nl-mobile-nav') && !e.target.closest('.nl-menubtn')) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, [menuOpen]);
 
   const scrollToSection = (target) => {
     const link = navLinks.find(l => l.target === target);
@@ -114,7 +160,11 @@ const Header = ({ hideThemeToggle = false }) => {
                 {user?.profile_image ? (
                   <img src={user.profile_image} alt={user.username || 'Profile'} />
                 ) : (
-                  <span className="nl-profile-avatar">👤</span>
+                  <span className="nl-profile-avatar">
+                    {(user?.first_name || user?.last_name)
+                      ? `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase()
+                      : (user?.username || 'U').replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase() || 'U'}
+                  </span>
                 )}
               </button>
               {profileOpen && (
@@ -122,11 +172,51 @@ const Header = ({ hideThemeToggle = false }) => {
                   <button
                     type="button"
                     className="nl-profile-item"
-                    disabled
-                    style={{ opacity: 0.5, cursor: 'not-allowed' }}
+                    onClick={() => {
+                      setProfileOpen(false);
+                      navigate('/profile');
+                    }}
                   >
-                    View Profile
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    My Profile
                   </button>
+                  {sellerActive && (
+                    <button
+                      type="button"
+                      className="nl-profile-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        navigate('/dashboard', { state: { panel: 'store' } });
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"/></svg>
+                      My Store
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nl-profile-item"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      navigate('/billing');
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+                    Plans & Billing
+                  </button>
+                  {showDashboard && (
+                    <button
+                      type="button"
+                      className="nl-profile-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        navigate('/dashboard');
+                      }}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                      Dashboard
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="nl-profile-logout"
@@ -136,7 +226,8 @@ const Header = ({ hideThemeToggle = false }) => {
                       navigate('/');
                     }}
                   >
-                    Logout
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                    Sign out
                   </button>
                 </div>
               )}

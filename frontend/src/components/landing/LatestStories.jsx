@@ -27,7 +27,10 @@ const LatestStories = ({ stories }) => {
                 {story.imgLabel}
               </div>
               <div className="nl-card-body">
-                <span className="nl-tag">{story.tag}</span>
+                <div className="nl-card-tags">
+                  <span className="nl-tag">{story.tag}</span>
+                  {story.country && <span className="nl-country">📍 {story.country}</span>}
+                </div>
                 <h3>{story.title}</h3>
                 <p>{story.excerpt}</p>
                 <div className="nl-meta">{story.meta}</div>

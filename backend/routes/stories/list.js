@@ -91,6 +91,9 @@ router.get('/innovation', cache(300), async (req, res, next) => {
     const filters = {
       display_section: 'innovation',
       status: 'published',
+      category: req.query.category,
+      search: req.query.search,
+      page: req.query.page,
       limit
     };
 

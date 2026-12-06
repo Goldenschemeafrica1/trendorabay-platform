@@ -1,17 +1,18 @@
 import express from 'express';
+import crypto from 'crypto';
 import { redisAuthLimiter } from '../../middleware/redisRateLimiter.js';
 import { UserService } from '../../services/userService.js';
+import { sendWelcomeEmail } from '../../services/emailService.js';
+import logger from '../../config/logger.js';
 import { logFailedLogin, logSuccessfulLogin, logAccountLockout } from '../../middleware/securityLogger.js';
 
 const router = express.Router();
 
 router.post('/register', redisAuthLimiter, async (req, res, next) => {
   try {
-    console.log('Registration attempt for new user');
     const { username, email, password, first_name, last_name, country, phone } = req.body;
 
     if (!email || !password || !username) {
-      console.log('Validation failed: Missing required fields');
       return res.status(400).json({
         success: false,
         error: 'Email, password, and username are required'
@@ -63,29 +64,24 @@ router.post('/register', redisAuthLimiter, async (req, res, next) => {
     const normalizedEmail = email.trim().toLowerCase();
     const normalizedUsername = username.trim();
 
-    console.log('Checking for existing user email');
 
     const existingEmailUser = await UserService.findUserByEmail(normalizedEmail);
     if (existingEmailUser) {
-      console.log('User already exists with provided email');
       return res.status(409).json({
         success: false,
         error: 'User with this email already exists'
       });
     }
 
-    console.log('Checking for existing username');
 
     const existingUsernameUser = await UserService.findUserByUsername(normalizedUsername);
     if (existingUsernameUser) {
-      console.log('Username already taken');
       return res.status(409).json({
         success: false,
         error: 'Username already taken'
       });
     }
 
-    console.log('Creating user...');
 
     const userData = await UserService.createUser({
       username: normalizedUsername,
@@ -97,7 +93,6 @@ router.post('/register', redisAuthLimiter, async (req, res, next) => {
       phone
     });
 
-    console.log('User created successfully');
 
     const token = UserService.generateToken(userData);
 
@@ -111,6 +106,12 @@ router.post('/register', redisAuthLimiter, async (req, res, next) => {
       maxAge: 30 * 24 * 60 * 60 * 1000,
       path: '/'
     });
+
+    sendWelcomeEmail(normalizedEmail, userData.first_name || userData.username)
+      .then((result) => {
+        if (!result?.success) logger.warn('[auth] Welcome email not sent for new user', { email: normalizedEmail, reason: result?.error });
+      })
+      .catch((err) => logger.error('[auth] Welcome email failed for new user', { email: normalizedEmail, error: err.message }));
 
     res.status(201).json({
       success: true,
@@ -131,7 +132,6 @@ router.post('/login', redisAuthLimiter, async (req, res, next) => {
     const ip = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
 
-    console.log('Login attempt received');
 
     if (!email || !password) {
       return res.status(400).json({
@@ -214,6 +214,91 @@ router.post('/login', redisAuthLimiter, async (req, res, next) => {
       error: 'Login failed',
       details: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
+  }
+});
+
+// Sign in / sign up with Google — verifies the GIS ID token, then
+// logs into the existing account or creates one for the Google email.
+router.post('/google', redisAuthLimiter, async (req, res, next) => {
+  try {
+    const { credential } = req.body || {};
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+
+    if (!clientId) {
+      return res.status(503).json({ success: false, error: 'Google sign-in is not configured' });
+    }
+    if (!credential) {
+      return res.status(400).json({ success: false, error: 'Missing Google credential' });
+    }
+
+    const tokenInfo = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    ).then(r => r.json());
+
+    if (!tokenInfo.sub || tokenInfo.aud !== clientId || tokenInfo.email_verified === 'false' || !tokenInfo.email) {
+      return res.status(401).json({ success: false, error: 'Google sign-in failed. Please try again.' });
+    }
+
+    const email = String(tokenInfo.email).trim().toLowerCase();
+    let user = await UserService.findUserByEmail(email);
+    let isNewUser = false;
+
+    if (!user) {
+      isNewUser = true;
+      // Derive a unique username from the email local part
+      const base = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').toLowerCase() || 'user';
+      let username = base.slice(0, 20);
+      if (username.length < 3) username = `${username}user`;
+      let suffix = 0;
+      while (await UserService.findUserByUsername(username)) {
+        suffix += 1;
+        username = `${base.slice(0, 16)}${suffix}`.slice(0, 20);
+      }
+
+      const randomPassword = crypto.randomBytes(24).toString('hex');
+      user = await UserService.createUser({
+        username,
+        email,
+        password: randomPassword,
+        first_name: tokenInfo.given_name || null,
+        last_name: tokenInfo.family_name || null,
+        country: null,
+        phone: null
+      });
+    }
+
+    if (isNewUser) {
+      sendWelcomeEmail(email, user.first_name || user.username)
+        .then((result) => {
+          if (!result?.success) logger.warn('[auth] Welcome email not sent for new Google user', { email, reason: result?.error });
+        })
+        .catch((err) => logger.error('[auth] Welcome email failed for new Google user', { email, error: err.message }));
+    }
+
+    const token = UserService.generateToken(user);
+    const userWithoutPassword = UserService.sanitizeUser(user);
+
+    const isProduction = process.env.NODE_ENV === 'production';
+    const isCrossDomain = process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes('localhost');
+
+    res.cookie('token', token, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isCrossDomain ? 'none' : (isProduction ? 'strict' : 'lax'),
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+      path: '/'
+    });
+
+    res.json({
+      success: true,
+      data: {
+        user: userWithoutPassword,
+        token
+      }
+    });
+  } catch (error) {
+    console.error('Google auth error:', error);
+    next(error);
   }
 });
 

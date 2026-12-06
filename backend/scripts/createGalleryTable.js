@@ -20,7 +20,6 @@ const createGalleryTable = async () => {
     `;
 
     await pool.query(createTableQuery);
-    console.log('Gallery table created successfully');
   } catch (error) {
     console.error('Error creating gallery table:', error);
     throw error;
@@ -29,7 +28,6 @@ const createGalleryTable = async () => {
 
 createGalleryTable()
   .then(() => {
-    console.log('Migration completed');
     process.exit(0);
   })
   .catch((error) => {

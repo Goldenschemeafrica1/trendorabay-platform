@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../../config/database.js';
+import { sendPasswordResetEmail } from '../../services/emailService.js';
 import { redisAuthLimiter } from '../../middleware/redisRateLimiter.js';
 
 const router = express.Router();
@@ -42,11 +43,13 @@ router.post('/forgot-password', redisAuthLimiter, async (req, res, next) => {
     }
 
     const resetToken = jwt.sign(
-      { userId: user.id, email: user.email },
+      { userId: user.id, email: user.email, purpose: 'password-reset' },
       process.env.JWT_SECRET,
       { expiresIn: '1h' }
     );
     
+    sendPasswordResetEmail(normalizedEmail, resetToken).catch(() => {});
+
     res.json({
       success: true,
       message: 'If an account with this email exists, a password reset link has been sent.'
@@ -91,6 +94,13 @@ router.post('/reset-password', redisAuthLimiter, async (req, res, next) => {
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch (error) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid or expired token'
+      });
+    }
+
+    if (decoded.purpose !== 'password-reset') {
       return res.status(400).json({
         success: false,
         error: 'Invalid or expired token'

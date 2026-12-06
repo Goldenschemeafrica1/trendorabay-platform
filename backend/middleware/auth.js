@@ -7,12 +7,7 @@ const auth = (req, res, next) => {
     const headerToken = req.header('Authorization')?.replace('Bearer ', '');
     const token = cookieToken || headerToken;
 
-    console.log('Auth middleware - Cookie token exists:', !!cookieToken);
-    console.log('Auth middleware - Header token exists:', !!headerToken);
-    console.log('Auth middleware - Origin:', req.header('origin'));
-
     if (!token) {
-      console.log('Auth failed: No token found. Cookies:', Object.keys(req.cookies || {}));
       return res.status(401).json({
         success: false,
         error: 'No authentication token, access denied'
@@ -29,14 +24,21 @@ const auth = (req, res, next) => {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Reject non-session tokens (e.g. password-reset tokens share the same secret)
+    if (decoded.purpose && decoded.purpose !== 'auth') {
+      return res.status(401).json({
+        success: false,
+        error: 'Token is not valid'
+      });
+    }
+
     req.userId = decoded.userId;
     req.userEmail = decoded.email;
     req.userRole = decoded.role;
 
-    console.log('Auth success - User ID:', decoded.userId);
     next();
   } catch (error) {
-    console.log('Auth failed: Token verification error:', error.message);
     res.status(401).json({
       success: false,
       error: 'Token is not valid'

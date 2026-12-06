@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import DOMPurify from 'dompurify';
 import api from '../../services/api';
+import AdBanner from '../../components/ads/AdBanner';
+import useSEO, { absoluteUrl, toPlainText } from '../../hooks/useSEO';
 import './StoryDetailPage.css';
 
 const StoryDetailPage = () => {
@@ -17,6 +19,7 @@ const StoryDetailPage = () => {
   const [commentText, setCommentText] = useState('');
   const [comments, setComments] = useState([]);
   const [showShare, setShowShare] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '' });
   const [currentPage, setCurrentPage] = useState(1);
   const [relatedStories, setRelatedStories] = useState([]);
@@ -25,6 +28,42 @@ const StoryDetailPage = () => {
 
   const relatedTrackRef = useRef(null);
   const toastTimerRef = useRef(null);
+
+  const seoImage = useMemo(() => {
+    const imgs = story?.featured_image_url;
+    const first = Array.isArray(imgs) ? imgs[0] : imgs || story?.image_url;
+    return absoluteUrl(first);
+  }, [story]);
+
+  const seoJsonLd = useMemo(() => {
+    if (!story) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: story.title,
+      description: toPlainText(story.excerpt || story.description || story.content, 160),
+      image: seoImage ? [seoImage] : undefined,
+      datePublished: story.published_at || story.created_at || undefined,
+      dateModified: story.updated_at || undefined,
+      author: story.author_name ? { '@type': 'Person', name: story.author_name } : undefined,
+      publisher: {
+        '@type': 'Organization',
+        name: 'Trendorabay',
+        url: 'https://www.trendorabay.com',
+        logo: { '@type': 'ImageObject', url: 'https://www.trendorabay.com/logo.jpeg' },
+      },
+      mainEntityOfPage: `https://www.trendorabay.com/stories/${story.slug || slug}`,
+    };
+  }, [story, seoImage, slug]);
+
+  useSEO({
+    title: story?.title ? `${story.title} | Trendorabay` : 'Story | Trendorabay',
+    description: story ? toPlainText(story.excerpt || story.description || story.content) : undefined,
+    path: `/stories/${story?.slug || slug}`,
+    image: seoImage,
+    type: 'article',
+    jsonLd: seoJsonLd,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -56,6 +95,17 @@ const StoryDetailPage = () => {
 
         setLikeCount(likesRes.data.likes || 0);
         setComments(commentsRes.data.data || []);
+
+        // Fetch saved state for logged-in users
+        if (user?.id || user?.user?.id) {
+          try {
+            const savedRes = await api.get('/users/saved');
+            const isSaved = (savedRes.data.data || []).some(
+              s => s.item_type === 'story' && s.item_id === storyData.id
+            );
+            setSaved(isSaved);
+          } catch (savedErr) { /* saved list unavailable */ }
+        }
 
         // Fetch related stories (by category)
         try {
@@ -174,6 +224,31 @@ const StoryDetailPage = () => {
       } else {
         alert('Failed to like story. Please try again.');
       }
+    }
+  };
+
+  const handleSave = async () => {
+    const userId = user?.id || user?.user?.id;
+
+    if (!userId) {
+      localStorage.setItem('redirectAfterLogin', window.location.pathname);
+      window.location.href = '/login';
+      return;
+    }
+
+    try {
+      const res = await api.post('/users/saved/toggle', {
+        item_type: 'story',
+        item_id: story.id,
+        title: story.title,
+        source: story.category_name || 'Story'
+      });
+      if (res.data.success) {
+        setSaved(res.data.saved);
+        showToast(res.data.saved ? 'Saved to your library' : 'Removed from saved');
+      }
+    } catch (err) {
+      showToast('Failed to save story');
     }
   };
 
@@ -387,6 +462,11 @@ const StoryDetailPage = () => {
     return `${minutes} min read`;
   };
 
+  const makeExcerpt = (content, limit = 90) => {
+    const text = (content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return text.length > limit ? `${text.slice(0, limit).trim()}...` : text;
+  };
+
   if (loading) return <div className="story-detail-loading">Loading...</div>;
   if (error || !story) return (
     <div className="story-detail-error">
@@ -551,6 +631,13 @@ const StoryDetailPage = () => {
         </section>
       ))}
 
+      {/* ADVERTISEMENT */}
+      <section className="story-ad">
+        <div className="narrow">
+          <AdBanner location="sponsored-story" />
+        </div>
+      </section>
+
       {/* ENGAGEMENT: LIKE / COMMENT / SHARE */}
       <section className="engage-section">
         <div className="narrow">
@@ -618,6 +705,19 @@ const StoryDetailPage = () => {
                 </div>
               )}
             </div>
+
+            <button
+              className={`engage-btn ${saved ? 'active saved' : ''}`}
+              type="button"
+              aria-pressed={saved}
+              aria-label={saved ? 'Remove from saved' : 'Save this story'}
+              onClick={handleSave}
+            >
+              <svg viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span className="eng-label">{saved ? 'Saved' : 'Save'}</span>
+            </button>
           </div>
 
           {/* COMMENT PANEL */}
@@ -709,7 +809,7 @@ const StoryDetailPage = () => {
                   <div className="body">
                     <div className="tag">{relatedStory.category_name || 'Story'}</div>
                     <h3>{relatedStory.title}</h3>
-                    <p>{relatedStory.excerpt || relatedStory.description || ''}</p>
+                    <p>{relatedStory.excerpt || relatedStory.description || makeExcerpt(relatedStory.content)}</p>
                     <div className="meta">
                       {calculateReadingTime(relatedStory.content)}
                     </div>

@@ -127,6 +127,34 @@
   margin-top: 16px;
 }
 
+/* New hero layout pieces */
+.hero .skeleton-image,
+.community-tile-cover .skeleton-image,
+.event-cover .skeleton-image,
+.pcard-media .skeleton-image {
+  min-height: 0;
+  height: 100%;
+  border-radius: 0;
+}
+
+.skeleton-hero-btn {
+  width: 104px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.skeleton-card-title {
+  width: 90%;
+  height: 14px;
+  margin-bottom: 6px;
+}
+
+.skeleton-country {
+  width: 60px;
+  height: 10px;
+  margin-bottom: 8px;
+}
+
 /* Dark mode support */
 .dark-mode .skeleton-image,
 .dark-mode .skeleton-text,

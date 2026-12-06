@@ -13,11 +13,9 @@ const merchService = {
     if (filters.search) params.append('search', filters.search);
 
     if (import.meta.env.DEV) {
-      console.log('merchService.getProducts calling API with params:', params.toString());
     }
     const response = await apiRequest.get(`/products?${params.toString()}`);
     if (import.meta.env.DEV) {
-      console.log('merchService.getProducts received response:', response);
     }
     return response.data;
   },

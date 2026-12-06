@@ -2,6 +2,7 @@ import express from 'express';
 import pool from '../config/database.js';
 import { cache } from '../middleware/cacheMiddleware.js';
 import auth from '../middleware/auth.js';
+import adminAuth from '../middleware/adminAuth.js';
 import { getTableStatus } from '../config/tableValidator.js';
 
 const router = express.Router();
@@ -12,7 +13,6 @@ router.get('/', cache(300), async (req, res, next) => {
     const { category, featured, page = 1, limit = 50 } = req.query;
     const offset = (page - 1) * limit;
 
-    console.log('Gallery API called');
 
     // Get total count for pagination
     let countQuery = 'SELECT COUNT(*) as total FROM gallery WHERE 1=1';
@@ -30,7 +30,6 @@ router.get('/', cache(300), async (req, res, next) => {
     const total = countResult[0].total;
     const totalPages = Math.ceil(total / limit);
 
-    console.log('Gallery pagination calculated');
 
     let query = `
       SELECT * FROM gallery
@@ -49,11 +48,9 @@ router.get('/', cache(300), async (req, res, next) => {
     query += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
     params.push(parseInt(limit), offset);
 
-    console.log('Executing gallery query');
 
     const [rows] = await pool.query(query, params);
 
-    console.log('Gallery items fetched successfully');
 
     res.json({
       data: rows,
@@ -84,7 +81,7 @@ router.get('/:id', cache(300), async (req, res, next) => {
 });
 
 // Create gallery item (admin only)
-router.post('/', auth, async (req, res, next) => {
+router.post('/', adminAuth, async (req, res, next) => {
   try {
     const { title, image_url, caption, category, featured } = req.body;
     
@@ -106,7 +103,7 @@ router.post('/', auth, async (req, res, next) => {
 });
 
 // Update gallery item (admin only)
-router.put('/:id', auth, async (req, res, next) => {
+router.put('/:id', adminAuth, async (req, res, next) => {
   try {
     const { title, image_url, caption, category, featured } = req.body;
     
@@ -129,7 +126,7 @@ router.put('/:id', auth, async (req, res, next) => {
 });
 
 // Delete gallery item (admin only)
-router.delete('/:id', auth, async (req, res, next) => {
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     await pool.query('DELETE FROM gallery WHERE id = ?', [req.params.id]);
     res.json({ success: true, message: 'Gallery item deleted successfully' });
@@ -205,8 +202,8 @@ router.get('/:id/likes', async (req, res, next) => {
   }
 });
 
-// Create gallery likes table
-router.post('/create-likes-table', async (req, res, next) => {
+// Create gallery likes table (admin only — one-time setup endpoint)
+router.post('/create-likes-table', adminAuth, async (req, res, next) => {
   try {
     const createTableQuery = `
       CREATE TABLE IF NOT EXISTS gallery_likes (

@@ -48,7 +48,6 @@ router.get('/posts', auth, async (req, res) => {
       [userId]
     );
     
-    console.log('User posts for user', userId, ':', posts.length, 'posts');
     res.json({ 
       success: true, 
       data: posts,
@@ -80,6 +79,37 @@ router.get('/saved', auth, async (req, res) => {
   }
 });
 
+// Toggle saved item — saves if absent, unsaves if present
+router.post('/saved/toggle', auth, async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { item_type, item_id, title, source } = req.body;
+
+    if (!item_type || !item_id) {
+      return res.status(400).json({ success: false, error: 'item_type and item_id are required' });
+    }
+
+    const [existing] = await pool.query(
+      'SELECT id FROM saved_items WHERE user_id = ? AND item_type = ? AND item_id = ?',
+      [userId, item_type, item_id]
+    );
+
+    if (existing.length > 0) {
+      await pool.query('DELETE FROM saved_items WHERE id = ?', [existing[0].id]);
+      return res.json({ success: true, saved: false });
+    }
+
+    await pool.query(
+      'INSERT INTO saved_items (user_id, item_type, item_id, title, source) VALUES (?, ?, ?, ?, ?)',
+      [userId, item_type, item_id, (title || '').substring(0, 255), (source || '').substring(0, 255)]
+    );
+    res.json({ success: true, saved: true });
+  } catch (error) {
+    console.error('Error toggling saved item:', error);
+    res.status(500).json({ success: false, error: 'Failed to save item' });
+  }
+});
+
 // Remove saved item
 router.delete('/saved/:id', auth, async (req, res) => {
   try {
@@ -95,6 +125,98 @@ router.delete('/saved/:id', auth, async (req, res) => {
   } catch (error) {
     console.error('Error removing saved item:', error);
     res.status(500).json({ success: false, error: 'Failed to remove item' });
+  }
+});
+
+// Content & activity: articles, briefs, communities, saved items, opportunities
+router.get('/content', auth, async (req, res) => {
+  try {
+    const userId = req.userId;
+    const ARTICLE_COND = `(article_attachment IS NOT NULL AND article_attachment != '')
+      OR (topic IS NOT NULL AND topic != '') OR word_count IS NOT NULL`;
+
+    const [articles] = await pool.query(
+      `SELECT id, COALESCE(NULLIF(topic, ''), pitch_title) AS title, status, created_at
+       FROM pitch_submissions
+       WHERE user_id = ? AND (${ARTICLE_COND})
+       ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    const [briefs] = await pool.query(
+      `SELECT id, title, status, created_at
+       FROM briefs
+       WHERE user_id = ?
+       ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    const [communities] = await pool.query(
+      `SELECT c.id, c.name, c.slug, cm.joined_at
+       FROM communities c
+       INNER JOIN community_members cm ON c.id = cm.community_id
+       WHERE cm.user_id = ?
+       ORDER BY cm.joined_at DESC`,
+      [userId]
+    );
+
+    const [savedStories] = await pool.query(
+      `SELECT id, item_id, title, saved_at
+       FROM saved_items WHERE user_id = ? AND item_type = 'story'
+       ORDER BY saved_at DESC`,
+      [userId]
+    );
+
+    const [savedOpportunities] = await pool.query(
+      `SELECT id, item_id, title, saved_at
+       FROM saved_items WHERE user_id = ? AND item_type = 'opportunity'
+       ORDER BY saved_at DESC`,
+      [userId]
+    );
+
+    const [savedPosts] = await pool.query(
+      `SELECT si.id, si.item_id, si.saved_at, cp.community_id,
+              COALESCE(NULLIF(LEFT(cp.content, 80), ''), 'Post') AS title
+       FROM saved_items si
+       LEFT JOIN community_posts cp ON cp.id = si.item_id
+       WHERE si.user_id = ? AND si.item_type = 'community_post'
+       ORDER BY si.saved_at DESC`,
+      [userId]
+    );
+
+    const [opportunities] = await pool.query(
+      `SELECT id, title, status, review_status, created_at
+       FROM opportunities WHERE submitted_by = ?
+       ORDER BY created_at DESC`,
+      [userId]
+    );
+
+    const [briefApplications] = await pool.query(
+      `SELECT bp.id, bp.brief_id, bp.status, bp.proposed_rate, bp.timeline, bp.created_at,
+              COALESCE(b.title, CONCAT('Brief #', bp.brief_id)) AS title
+       FROM brief_proposals bp
+       LEFT JOIN briefs b ON b.id = bp.brief_id
+       WHERE bp.user_id = ?
+       ORDER BY bp.created_at DESC`,
+      [userId]
+    );
+
+    res.json({
+      success: true,
+      data: {
+        articles,
+        briefs,
+        briefApplications,
+        communities,
+        savedStories,
+        savedOpportunities,
+        savedPosts,
+        opportunities
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching user content:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch content' });
   }
 });
 

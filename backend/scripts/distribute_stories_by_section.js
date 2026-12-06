@@ -2,7 +2,6 @@ import pool from '../config/database.js';
 
 async function distributeStoriesBySection() {
   try {
-    console.log('Distributing stories across sections...');
 
     // Get all stories
     const [stories] = await pool.query(

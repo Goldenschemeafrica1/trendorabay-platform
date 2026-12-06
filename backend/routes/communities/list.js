@@ -5,26 +5,43 @@ import { getImageUrl } from '../../utils/imageHelpers.js';
 
 const router = express.Router();
 
+// Get all categories
+router.get('/categories', cache(300), async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT DISTINCT category FROM communities WHERE category IS NOT NULL AND category != "" ORDER BY category ASC'
+    );
+    const categories = rows.map(row => row.category);
+    res.json({ success: true, data: categories });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Get all communities
 router.get('/', cache(300), async (req, res, next) => {
   try {
     const { category, status, page = 1, limit = 1000 } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = 'SELECT * FROM communities WHERE 1=1';
+    let query = `
+      SELECT c.*, 
+             (SELECT COUNT(*) FROM community_members cm WHERE cm.community_id = c.id) as member_count
+      FROM communities c WHERE 1=1
+    `;
     const params = [];
 
     if (category) {
-      query += ' AND category = ?';
+      query += ' AND c.category = ?';
       params.push(category);
     }
 
     if (status) {
-      query += ' AND status = ?';
+      query += ' AND c.status = ?';
       params.push(status);
     }
 
-    query += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    query += ' ORDER BY c.created_at DESC LIMIT ? OFFSET ?';
     params.push(parseInt(limit), offset);
 
     const [rows] = await pool.query(query, params);

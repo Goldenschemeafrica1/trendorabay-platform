@@ -1,0 +1,50 @@
+.ad-banner {
+  width: 100%;
+}
+
+.ad-banner-link {
+  position: relative;
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #111;
+  text-decoration: none;
+}
+
+.ad-banner-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+a.ad-banner-link:hover img {
+  opacity: 0.92;
+  transition: opacity 0.2s ease;
+}
+
+.ad-label {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  padding: 3px 8px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 640px) {
+  .ad-banner-link {
+    border-radius: 10px;
+  }
+
+  .ad-banner-link img {
+    max-height: 160px;
+  }
+}

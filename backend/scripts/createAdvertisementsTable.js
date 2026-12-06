@@ -15,7 +15,6 @@ const createAdvertisementsTable = async () => {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )
     `);
-    console.log('Advertisements table created successfully');
 
     // Insert sample advertisements
     await pool.query(`
@@ -24,7 +23,6 @@ const createAdvertisementsTable = async () => {
       ('Special Offer', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300&h=600&fit=crop', '/store', 'vertical', 'active')
       ON DUPLICATE KEY UPDATE title=VALUES(title)
     `);
-    console.log('Sample advertisements inserted successfully');
 
     process.exit(0);
   } catch (error) {

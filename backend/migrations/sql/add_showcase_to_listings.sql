@@ -1,0 +1,1 @@
+ALTER TABLE listings ADD COLUMN showcase TINYINT(1) NOT NULL DEFAULT 0 AFTER status;

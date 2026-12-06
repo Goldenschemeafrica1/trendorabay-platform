@@ -5,7 +5,8 @@ import path from 'path';
 import fs from 'fs';
 import { uploadToCloudinary, isCloudinaryConfigured } from '../config/cloudinary.js';
 import auth from '../middleware/auth.js';
-import { validateMagicNumber } from '../middleware/fileValidator.js';
+import adminAuth from '../middleware/adminAuth.js';
+import { validateMagicNumber, supportsMagicValidation } from '../middleware/fileValidator.js';
 
 const router = express.Router();
 
@@ -52,8 +53,8 @@ const upload = multer({
   }
 });
 
-// Get all pitches
-router.get('/', auth, async (req, res, next) => {
+// Get all pitches (admin only — contains applicant PII)
+router.get('/', adminAuth, async (req, res, next) => {
   try {
     const { status, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
@@ -76,7 +77,46 @@ router.get('/', auth, async (req, res, next) => {
   }
 });
 
-// Get pitch by ID
+// Get current user's pitches (dashboard)
+router.get('/mine', auth, async (req, res, next) => {
+  try {
+    const { status, page = 1, limit = 50 } = req.query;
+    const offset = (page - 1) * limit;
+
+    let query = 'SELECT * FROM pitch_submissions WHERE (user_id = ? OR (user_id IS NULL AND email = ?))';
+    const params = [req.userId, req.userEmail || ''];
+
+    if (status) {
+      query += ' AND status = ?';
+      params.push(status);
+    }
+
+    query += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    params.push(parseInt(limit), offset);
+
+    let rows;
+    try {
+      [rows] = await pool.query(query, params);
+    } catch (queryError) {
+      // user_id column may not exist yet — fall back to email-only match
+      if (queryError.code !== 'ER_BAD_FIELD_ERROR') throw queryError;
+      const fallbackParams = [req.userEmail || ''];
+      let fallback = 'SELECT * FROM pitch_submissions WHERE email = ?';
+      if (status) {
+        fallback += ' AND status = ?';
+        fallbackParams.push(status);
+      }
+      fallback += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+      fallbackParams.push(parseInt(limit), offset);
+      [rows] = await pool.query(fallback, fallbackParams);
+    }
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get pitch by ID (owner or admin)
 router.get('/:id', auth, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
@@ -86,7 +126,15 @@ router.get('/:id', auth, async (req, res, next) => {
     if (rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Pitch not found' });
     }
-    res.json({ success: true, data: rows[0] });
+
+    const pitch = rows[0];
+    const isOwner = pitch.user_id === req.userId || (!pitch.user_id && pitch.email === req.userEmail);
+    const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, error: 'Not authorized to view this pitch' });
+    }
+
+    res.json({ success: true, data: pitch });
   } catch (error) {
     next(error);
   }
@@ -95,7 +143,6 @@ router.get('/:id', auth, async (req, res, next) => {
 // Create pitch
 router.post('/', auth, upload.single('articleAttachment'), async (req, res, next) => {
   try {
-    console.log('Received pitch submission');
     const {
       fullName,
       email,
@@ -107,7 +154,9 @@ router.post('/', auth, upload.single('articleAttachment'), async (req, res, next
       socialMedia,
       topicsOfInterest,
       previousPublications,
-      experience
+      experience,
+      wordCount,
+      timeline
     } = req.body;
 
     // Validate required fields
@@ -122,18 +171,36 @@ router.post('/', auth, upload.single('articleAttachment'), async (req, res, next
 
     // Upload file to Cloudinary if present
     if (req.file) {
+      // file.buffer is populated here (unlike inside multer's fileFilter) —
+      // verify content matches the declared type before doing anything with it.
+      const expectedMime = {
+        '.doc': 'application/msword',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        '.pdf': 'application/pdf'
+      }[path.extname(req.file.originalname).toLowerCase()];
+
+      if (expectedMime && supportsMagicValidation(expectedMime) &&
+          !validateMagicNumber(req.file.buffer, expectedMime)) {
+        return res.status(400).json({
+          success: false,
+          error: 'File content does not match the declared file type'
+        });
+      }
+
       if (!isCloudinaryConfigured()) {
         console.warn('Cloudinary not configured. Skipping file upload.');
         // Continue without file upload - pitch will be saved without attachment
       } else {
         try {
-          // Create a temporary file for Cloudinary upload
+          // Create a temporary file for Cloudinary upload.
+          // Use a sanitized basename only — never trust client filenames.
           const tempDir = path.join(process.cwd(), 'temp');
           if (!fs.existsSync(tempDir)) {
             fs.mkdirSync(tempDir, { recursive: true });
           }
 
-          const tempFilePath = path.join(tempDir, req.file.originalname);
+          const safeName = path.basename(req.file.originalname).replace(/[^a-zA-Z0-9._-]/g, '-');
+          const tempFilePath = path.join(tempDir, `${Date.now()}-${safeName}`);
           fs.writeFileSync(tempFilePath, req.file.buffer);
 
           // Upload to Cloudinary
@@ -147,7 +214,6 @@ router.post('/', auth, upload.single('articleAttachment'), async (req, res, next
           // Clean up temp file
           fs.unlinkSync(tempFilePath);
 
-          console.log('File uploaded to Cloudinary successfully');
         } catch (uploadError) {
           console.error('Cloudinary upload error:', uploadError);
           // Continue without file upload - pitch will be saved without attachment
@@ -156,38 +222,81 @@ router.post('/', auth, upload.single('articleAttachment'), async (req, res, next
       }
     }
 
-    console.log('Attempting to insert pitch into database');
-    const [result] = await pool.query(
-      `INSERT INTO pitch_submissions (
-        full_name, 
-        email, 
-        phone, 
-        topic, 
-        pitch_title, 
-        pitch_description, 
-        author_bio, 
-        social_media, 
-        topics_of_interest, 
-        previous_publications, 
-        experience,
-        article_attachment
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        fullName || null,
-        email || null,
-        phone || null,
-        topic || null,
-        pitchTitle,
-        pitchDescription,
-        authorBio || null,
-        socialMedia ? JSON.stringify(socialMedia) : null,
-        topicsOfInterest ? JSON.stringify(topicsOfInterest) : null,
-        previousPublications || null,
-        experience || null,
-        articleAttachment || null
-      ]
-    );
-    console.log('Pitch inserted successfully');
+
+    // user_id / word_count / timeline columns are added by the dashboard migration;
+    // fall back to the original insert if they don't exist yet
+    let result;
+    try {
+      [result] = await pool.query(
+        `INSERT INTO pitch_submissions (
+          user_id,
+          full_name,
+          email,
+          phone,
+          topic,
+          pitch_title,
+          pitch_description,
+          author_bio,
+          social_media,
+          topics_of_interest,
+          previous_publications,
+          experience,
+          article_attachment,
+          word_count,
+          timeline,
+          submitted_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+        [
+          req.userId || null,
+          fullName || null,
+          email || null,
+          phone || null,
+          topic || null,
+          pitchTitle,
+          pitchDescription,
+          authorBio || null,
+          socialMedia ? JSON.stringify(socialMedia) : null,
+          topicsOfInterest ? JSON.stringify(topicsOfInterest) : null,
+          previousPublications || null,
+          experience || null,
+          articleAttachment || null,
+          wordCount || null,
+          timeline || null
+        ]
+      );
+    } catch (insertError) {
+      if (insertError.code !== 'ER_BAD_FIELD_ERROR') throw insertError;
+      [result] = await pool.query(
+        `INSERT INTO pitch_submissions (
+          full_name,
+          email,
+          phone,
+          topic,
+          pitch_title,
+          pitch_description,
+          author_bio,
+          social_media,
+          topics_of_interest,
+          previous_publications,
+          experience,
+          article_attachment
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          fullName || null,
+          email || null,
+          phone || null,
+          topic || null,
+          pitchTitle,
+          pitchDescription,
+          authorBio || null,
+          socialMedia ? JSON.stringify(socialMedia) : null,
+          topicsOfInterest ? JSON.stringify(topicsOfInterest) : null,
+          previousPublications || null,
+          experience || null,
+          articleAttachment || null
+        ]
+      );
+    }
 
     const [newPitch] = await pool.query(
       'SELECT * FROM pitch_submissions WHERE id = ?',
@@ -209,8 +318,8 @@ router.post('/', auth, upload.single('articleAttachment'), async (req, res, next
   }
 });
 
-// Update pitch status
-router.patch('/:id/status', auth, async (req, res, next) => {
+// Update pitch status (admin only)
+router.patch('/:id/status', adminAuth, async (req, res, next) => {
   try {
     const { status } = req.body;
     await pool.query(
@@ -227,15 +336,50 @@ router.patch('/:id/status', auth, async (req, res, next) => {
   }
 });
 
-// Delete pitch
+// Delete pitch (owner or admin)
 router.delete('/:id', auth, async (req, res, next) => {
   try {
+    const [pitches] = await pool.query(
+      'SELECT user_id, email FROM pitch_submissions WHERE id = ?',
+      [req.params.id]
+    );
+    if (pitches.length === 0) {
+      return res.status(404).json({ success: false, error: 'Pitch not found' });
+    }
+
+    const pitch = pitches[0];
+    const isOwner = pitch.user_id === req.userId || (!pitch.user_id && pitch.email === req.userEmail);
+    const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, error: 'Not authorized to delete this pitch' });
+    }
+
     await pool.query(
       'DELETE FROM pitch_submissions WHERE id = ?',
       [req.params.id]
     );
     res.json({ success: true, message: 'Pitch deleted successfully' });
   } catch (error) {
+    // user_id column may not exist yet — fall back to email check
+    if (error.code === 'ER_BAD_FIELD_ERROR') {
+      try {
+        const [pitches] = await pool.query(
+          'SELECT email FROM pitch_submissions WHERE id = ?',
+          [req.params.id]
+        );
+        if (pitches.length === 0) {
+          return res.status(404).json({ success: false, error: 'Pitch not found' });
+        }
+        const isAdmin = req.userRole === 'admin' || req.userRole === 'superadmin';
+        if (pitches[0].email !== req.userEmail && !isAdmin) {
+          return res.status(403).json({ success: false, error: 'Not authorized to delete this pitch' });
+        }
+        await pool.query('DELETE FROM pitch_submissions WHERE id = ?', [req.params.id]);
+        return res.json({ success: true, message: 'Pitch deleted successfully' });
+      } catch (fallbackError) {
+        return next(fallbackError);
+      }
+    }
     next(error);
   }
 });

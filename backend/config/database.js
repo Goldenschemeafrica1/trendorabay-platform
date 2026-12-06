@@ -11,7 +11,11 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'trendorabay',
   waitForConnections: true,
-  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT) || 20,
+  connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT) || 50,
+  // Recycle idle connections before TiDB Cloud / NAT silently drops them,
+  // otherwise queries land on dead sockets and stall until TCP timeout
+  maxIdle: 10,
+  idleTimeout: 30000,
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 10000,
@@ -45,7 +49,6 @@ if (process.env.DB_READ_REPLICA_HOST) {
       rejectUnauthorized: process.env.DB_READ_REPLICA_SSL_REJECT_UNAUTHORIZED !== 'false'
     } : false
   });
-  console.log('Read replica pool configured');
 }
 
 // Get appropriate pool for read/write operations
@@ -72,7 +75,9 @@ const RETRYABLE_ERROR_CODES = new Set([
   'ECONNRESET',
   'ETIMEDOUT',
   'EPIPE',
-  'PROTOCOL_CONNECTION_LOST'
+  'PROTOCOL_CONNECTION_LOST',
+  'EADDRNOTAVAIL',
+  'EAI_AGAIN'
 ]);
 
 const isRetryableError = (error) => error && RETRYABLE_ERROR_CODES.has(error.code);
@@ -113,12 +118,10 @@ const testConnection = async (retries = 3) => {
   for (let i = 0; i < retries; i++) {
     try {
       const connection = await pool.getConnection();
-      console.log('Primary database connected successfully');
       connection.release();
       
       if (readPool) {
         const readConnection = await readPool.getConnection();
-        console.log('Read replica connected successfully');
         readConnection.release();
       }
       

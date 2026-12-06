@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/database.js';
+import adminAuth from '../middleware/adminAuth.js';
 
 const router = express.Router();
 
@@ -78,8 +79,8 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Get all applications
-router.get('/', async (req, res, next) => {
+// Get all applications (admin only — contains applicant PII)
+router.get('/', adminAuth, async (req, res, next) => {
   try {
     const { status } = req.query;
     let query = 'SELECT * FROM write_applications';
@@ -110,8 +111,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Get application by ID
-router.get('/:id', async (req, res, next) => {
+// Get application by ID (admin only)
+router.get('/:id', adminAuth, async (req, res, next) => {
   try {
     const [rows] = await pool.query(
       'SELECT * FROM write_applications WHERE id = ?',
@@ -137,8 +138,8 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// Update application status
-router.patch('/:id/status', async (req, res, next) => {
+// Update application status (admin only)
+router.patch('/:id/status', adminAuth, async (req, res, next) => {
   try {
     const { status } = req.body;
     
@@ -178,8 +179,8 @@ router.patch('/:id/status', async (req, res, next) => {
   }
 });
 
-// Delete application
-router.delete('/:id', async (req, res, next) => {
+// Delete application (admin only)
+router.delete('/:id', adminAuth, async (req, res, next) => {
   try {
     const [result] = await pool.query(
       'DELETE FROM write_applications WHERE id = ?',

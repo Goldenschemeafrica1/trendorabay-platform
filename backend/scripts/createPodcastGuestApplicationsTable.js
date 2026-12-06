@@ -18,12 +18,9 @@ const createPodcastGuestApplicationsTable = async () => {
       )
     `);
     
-    console.log('podcast_guest_applications table created successfully');
     
     // Display the table structure
     const [rows] = await pool.query('DESCRIBE podcast_guest_applications');
-    console.log('\npodcast_guest_applications table structure:');
-    console.log(JSON.stringify(rows, null, 2));
     
     process.exit(0);
   } catch (error) {
