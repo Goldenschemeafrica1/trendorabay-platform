@@ -4,6 +4,7 @@ import path from 'path';
 import pool from '../config/database.js';
 import auth from '../middleware/auth.js';
 import { uploadToCMS } from '../utils/uploadToCMS.js';
+import { withAbsoluteMediaUrls } from '../utils/mediaUrl.js';
 import {
   getUserListings,
   getListingById,
@@ -33,12 +34,15 @@ const imageUpload = multer({
   }
 });
 
+const withAbsoluteMedia = (row, req) =>
+  withAbsoluteMediaUrls(row, req, ['image_url', 'seller_logo']);
+
 // Get current user's listings (with optional filters)
 router.get('/mine', auth, async (req, res, next) => {
   try {
     const { status, type, search } = req.query;
     const listings = await getUserListings(req.userId, { status, type, search });
-    res.json({ success: true, data: listings });
+    res.json({ success: true, data: listings.map((l) => withAbsoluteMedia(l, req)) });
   } catch (error) {
     next(error);
   }
@@ -96,7 +100,10 @@ router.get('/', async (req, res, next) => {
     params.push(parseInt(limit), parseInt(offset));
 
     const [rows] = await pool.query(query, params);
-    const data = rows.map((row) => ({ ...row, slug: getListingSlug(row) }));
+    const data = rows.map((row) => ({
+      ...withAbsoluteMedia(row, req),
+      slug: getListingSlug(row)
+    }));
     res.json({ success: true, data });
   } catch (error) {
     next(error);
@@ -123,6 +130,7 @@ router.get('/public/:slug', async (req, res, next) => {
     if (!listing) {
       return res.status(404).json({ success: false, error: 'Listing not found' });
     }
+    Object.assign(listing, withAbsoluteMedia(listing, req));
 
     // Best-effort view counter for the public page
     pool.query('UPDATE listings SET views = views + 1 WHERE id = ?', [listing.id]).catch(() => {});

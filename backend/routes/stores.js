@@ -1,6 +1,7 @@
 import express from 'express';
 import pool from '../config/database.js';
 import auth from '../middleware/auth.js';
+import { withAbsoluteMediaUrls } from '../utils/mediaUrl.js';
 import {
   getStoreByUserId,
   getStoreBySlug,
@@ -18,7 +19,7 @@ const router = express.Router();
 router.get('/', async (req, res, next) => {
   try {
     const stores = await getPublicStores();
-    res.json({ success: true, data: stores });
+    res.json({ success: true, data: stores.map((s) => withAbsoluteMediaUrls(s, req, ['logo_url'])) });
   } catch (error) {
     if (error.code === 'ER_NO_SUCH_TABLE') {
       return res.json({ success: true, data: [] });
@@ -118,7 +119,14 @@ router.get('/id/:id', async (req, res, next) => {
       getStoreListings(store.user_id),
       getStoreStories([store.owner_email, store.email])
     ]);
-    res.json({ success: true, data: { ...store, listings, stories } });
+    res.json({
+      success: true,
+      data: {
+        ...withAbsoluteMediaUrls(store, req, ['logo_url', 'cover_url', 'owner_image']),
+        listings: listings.map((l) => withAbsoluteMediaUrls(l, req, ['image_url'])),
+        stories
+      }
+    });
   } catch (error) {
     next(error);
   }
@@ -135,7 +143,14 @@ router.get('/:slug', async (req, res, next) => {
       getStoreListings(store.user_id),
       getStoreStories([store.owner_email, store.email])
     ]);
-    res.json({ success: true, data: { ...store, listings, stories } });
+    res.json({
+      success: true,
+      data: {
+        ...withAbsoluteMediaUrls(store, req, ['logo_url', 'cover_url', 'owner_image']),
+        listings: listings.map((l) => withAbsoluteMediaUrls(l, req, ['image_url'])),
+        stories
+      }
+    });
   } catch (error) {
     next(error);
   }
