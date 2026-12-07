@@ -189,7 +189,11 @@
 
   .stories-page .hero-cta {
     width: 100%;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 6px;
+    justify-content: flex-start;
   }
 
   .stories-page .hero-cta .dark-btn,

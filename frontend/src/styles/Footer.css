@@ -8,7 +8,7 @@
   --sf-muted: #9ca3af;
   --sf-line: #374151;
   --sf-card: #1f2937;
-  --sf-bg: #111318;
+  --sf-bg: #000;
   --sf-accent: #e6ff3f;
 
   margin-top: 36px;
@@ -29,7 +29,7 @@
   --sf-muted: #9ca3af;
   --sf-line: #374151;
   --sf-card: #1f2937;
-  --sf-bg: #111318;
+  --sf-bg: #000;
   --sf-accent: #e6ff3f;
 }
 
@@ -71,7 +71,7 @@
 }
 
 .site-footer .sf-logo-img {
-  height: 30px;
+  height: 72px;
   width: auto;
   display: block;
 }

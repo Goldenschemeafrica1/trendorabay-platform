@@ -309,10 +309,14 @@ body.dark-mode .business-detail-page .store-hero {
   }
 
   .business-detail-page .hero-cta {
-    gap: 8px;
-    justify-content: flex-end;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    justify-content: flex-start;
     flex: 1 1 100%;
-    padding-right: 96px;
+    padding-right: 0;
+    width: 100%;
   }
 
   .business-detail-page .hero-art {

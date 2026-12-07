@@ -58,7 +58,7 @@ const Footer = () => {
             <div className="sf-brand">
               <Link className="sf-logo" to="/" onClick={handleLogoClick}>
                 <img className="sf-logo-img sf-logo-dark-text" src="/weblogo1.png" alt="Trendorabay" />
-                <img className="sf-logo-img sf-logo-light-text" src="/weblogo.png" alt="Trendorabay" />
+                <img className="sf-logo-img sf-logo-light-text" src="/chrismaslogo.jpeg" alt="Trendorabay" />
               </Link>
               <p className="sf-tagline">The digital media and business platform where Africa's audiences, creators, businesses and opportunities meet.</p>
 

@@ -15,9 +15,9 @@ const HeroSection = ({ heroStory, latestStories }) => {
           </div>
         </div>
         <div className="hero-art">
-          <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-          <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
-          <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
+          <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+          <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
+          <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
         </div>
       </div>
     </section>

@@ -136,7 +136,7 @@ const Header = ({ hideThemeToggle = false }) => {
   return (
     <header className="nl-header">
       <div className="nl-container nl-nav">
-        <Link className="nl-logo" to="/" onClick={handleLogoClick}><img src="/weblogo1.png" alt="Trendorabay" /></Link>
+        <Link className="nl-logo" to="/" onClick={handleLogoClick}><img src="/festivelogo.jpeg" alt="Trendorabay" /></Link>
         <nav className="nl-navlinks">
           {navLinks.map((link) => (
             <button key={link.target} type="button" onClick={() => scrollToSection(link.target)}>

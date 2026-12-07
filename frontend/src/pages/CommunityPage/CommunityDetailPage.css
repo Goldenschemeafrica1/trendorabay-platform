@@ -698,7 +698,7 @@ body.dark-mode .btn-solid:hover{
 .community-detail-page .cd-hero .hero-art .ta{width:100%;height:38%;left:0;right:0;top:auto;bottom:12%}
 .community-detail-page .cd-hero .hero-art .tb{width:48.5%;height:46%;left:0;right:auto;top:0}
 .community-detail-page .cd-hero .hero-art .tc{width:48.5%;height:46%;right:0;bottom:auto;top:0}
-.community-detail-page .cd-hero .hero-stats{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;padding:6px 20px 0;border-top:1px solid var(--line)}
+.community-detail-page .cd-hero .hero-stats{display:flex;gap:20px;flex-wrap:wrap;margin-top:8px;padding:6px 20px 0;border:none;background:transparent;box-shadow:none;border-radius:0}
 .community-detail-page .cd-hero .hero-stats strong{display:block;font-family:var(--font-serif);font-size:13px}
 .community-detail-page .cd-hero .hero-stats span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .community-detail-page .cd-hero .hero-stats .green{color:var(--green,#2e6b4a)}
@@ -719,8 +719,12 @@ body.dark-mode .btn-solid:hover{
   .community-detail-page .cd-hero .hero-logo{width:64px;height:64px;font-size:20px;flex:none}
   .community-detail-page .cd-hero .hero-info h1{font-size:clamp(15px,4.2vw,19px)}
   .community-detail-page .cd-hero .hero-info p{font-size:12px}
-  .community-detail-page .cd-hero .hero-cta{flex-direction:row;flex-wrap:nowrap;gap:8px}
-  .community-detail-page .cd-hero .hero-cta .btn{flex:0 0 auto;width:auto;padding:8px 14px;font-size:11px}
+  .community-detail-page .cd-hero .hero-cta{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;justify-content:flex-start;width:100%;margin-left:0;margin-right:0}
+  .community-detail-page .cd-hero .hero-cta .btn{flex:0 0 auto;width:auto;padding:6px 12px;font-size:10px}
+  .community-detail-page .cd-hero .hero-stats{display:flex;flex-direction:row;flex-wrap:nowrap;gap:20px;margin-top:8px;padding:6px 20px 0;border:none;background:transparent;box-shadow:none;border-radius:0}
+  .community-detail-page .cd-hero .hero-stats > div{flex:1 1 0;min-width:0;text-align:center}
+  .community-detail-page .cd-hero .hero-stats strong{display:block;font-family:var(--font-serif);font-size:13px}
+  .community-detail-page .cd-hero .hero-stats span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 }
 body.dark-mode .community-detail-page .cd-hero{background:#1f2937}
 body.dark-mode .community-detail-page .cd-hero .hero-info p{color:#9ca3af}
