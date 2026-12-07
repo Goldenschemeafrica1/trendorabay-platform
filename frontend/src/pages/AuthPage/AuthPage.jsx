@@ -348,10 +348,15 @@ const AuthPage = () => {
 
     const renderButtons = () => {
       if (!window.google?.accounts?.id) return;
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: (res) => googleHandlerRef.current?.(res)
-      });
+      // GIS only allows one initialize() per page — guard at window level so
+      // remounts (navigation, StrictMode) don't re-initialize
+      if (!window.__gisInitialized) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (res) => googleHandlerRef.current?.(res)
+        });
+        window.__gisInitialized = true;
+      }
       const opts = { theme: 'outline', size: 'large', width: 280 };
       if (googleLoginRef.current) {
         googleLoginRef.current.innerHTML = '';
