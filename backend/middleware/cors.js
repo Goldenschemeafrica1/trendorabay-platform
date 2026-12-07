@@ -35,6 +35,14 @@ if (process.env.ADDITIONAL_ALLOWED_ORIGINS) {
   allowedOrigins.push(...additionalOrigins);
 }
 
+// Vercel preview deployments get a unique hostname per deploy
+// (e.g. trendorabay-platform-<hash>-<team>.vercel.app), so exact-match
+// whitelisting can't keep up — allow any trendorabay* Vercel host instead.
+const VERCEL_PREVIEW_ORIGIN = /^https:\/\/trendorabay[a-z0-9-]*\.vercel\.app$/;
+
+const isAllowedOrigin = (origin) =>
+  allowedOrigins.indexOf(origin) !== -1 || VERCEL_PREVIEW_ORIGIN.test(origin);
+
 export const corsMiddleware = cors({
   origin: function (origin, callback) {
     // Allow requests without origin header (same-origin requests, health checks, monitoring)
@@ -44,7 +52,7 @@ export const corsMiddleware = cors({
 
     const normalizedOrigin = normalizeOrigin(origin);
 
-    if (allowedOrigins.indexOf(normalizedOrigin) !== -1) {
+    if (isAllowedOrigin(normalizedOrigin)) {
       callback(null, true);
     } else {
       console.error(`CORS: Origin ${normalizedOrigin} not allowed.`);
@@ -64,7 +72,7 @@ export function ensureCorsHeaders(req, res, next) {
   const origin = req.headers.origin;
   const normalizedOrigin = normalizeOrigin(origin);
 
-  if (origin && allowedOrigins.indexOf(normalizedOrigin) !== -1) {
+  if (origin && isAllowedOrigin(normalizedOrigin)) {
     res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
