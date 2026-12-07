@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { supportsMagicValidation, validateMagicNumber } from '../middleware/fileValidator.js';
+import cloudinary, { isCloudinaryConfigured } from '../config/cloudinary.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadsRoot = path.join(__dirname, '../uploads');
@@ -36,6 +37,26 @@ export const uploadToCMS = async (file, filename, folder = 'profiles') => {
     const err = new Error('File content does not match the declared file type');
     err.status = 400;
     throw err;
+  }
+
+  // Preferred: Cloudinary — persistent storage that survives Render
+  // redeploys (the local /uploads fallback is ephemeral and loses files).
+  // Files over the plan's ~100MB cap fall through to the CMS/local chain.
+  if (isCloudinaryConfigured() && file?.buffer) {
+    try {
+      const dataUri = `data:${file.mimetype};base64,${file.buffer.toString('base64')}`;
+      const publicId = filename.replace(/\.[^.]+$/, '');
+      const result = await cloudinary.uploader.upload(dataUri, {
+        folder: `trendorabay/${folder}`,
+        resource_type: 'auto',
+        public_id: publicId,
+        unique_filename: true,
+        overwrite: false
+      });
+      return result.secure_url;
+    } catch (error) {
+      console.warn('Cloudinary upload failed, trying CMS/local fallback:', error.message);
+    }
   }
 
   try {
