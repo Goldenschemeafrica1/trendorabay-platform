@@ -116,24 +116,19 @@ const magazineService = {
 
   // Get magazine by slug (now uses ID)
   getMagazineBySlug: async (slug) => {
-    if (import.meta.env.DEV) {
-    }
+
     // Clear cache to ensure fresh data
     const cacheKey = `magazine_${slug}`;
     cache.delete(cacheKey);
 
-    if (import.meta.env.DEV) {
-    }
+
     // Use the slug as an ID since we're now passing IDs
     const response = await apiRequest.get(`/magazines/${slug}`);
-    if (import.meta.env.DEV) {
-    }
+
     const magazine = response.data?.data || response.data;
-    if (import.meta.env.DEV) {
-    }
+
     const result = magazineService.transformMagazine(magazine);
-    if (import.meta.env.DEV) {
-    }
+
 
     setCached(cacheKey, result);
     return result;

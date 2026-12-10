@@ -104,7 +104,7 @@ const StoryDetailPage = () => {
               s => s.item_type === 'story' && s.item_id === storyData.id
             );
             setSaved(isSaved);
-          } catch (savedErr) { /* saved list unavailable */ }
+          } catch { /* saved list unavailable */ }
         }
 
         // Fetch related stories (by category)
@@ -137,7 +137,7 @@ const StoryDetailPage = () => {
     };
 
     fetchData();
-  }, [slug]);
+  }, [slug, user?.id, user?.user?.id]);
 
   // Reading progress
   useEffect(() => {
@@ -247,7 +247,7 @@ const StoryDetailPage = () => {
         setSaved(res.data.saved);
         showToast(res.data.saved ? 'Saved to your library' : 'Removed from saved');
       }
-    } catch (err) {
+    } catch {
       showToast('Failed to save story');
     }
   };
@@ -267,7 +267,7 @@ const StoryDetailPage = () => {
       try {
         await navigator.clipboard.writeText(shareUrl);
         showToast('Link copied to clipboard');
-      } catch (err) {
+      } catch {
         showToast('Could not copy link');
       }
     } else if (navigator.share) {

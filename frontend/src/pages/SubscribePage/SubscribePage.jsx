@@ -6,8 +6,8 @@ import './SubscribePage.css';
 const SubscribePage = () => {
   const [toast, setToast] = useState({ show: false, message: '' });
   const [billing, setBilling] = useState('monthly');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState(null);
+  const [, setModalOpen] = useState(false);
+  const [, setSelectedPlan] = useState(null);
 
   const showToast = (msg) => {
     setToast({ show: true, message: msg });
@@ -17,17 +17,6 @@ const SubscribePage = () => {
   const openCheckout = (plan, period) => {
     setSelectedPlan({ plan, period });
     setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-    setSelectedPlan(null);
-  };
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    closeModal();
-    showToast('Subscription successful! Welcome to Trendorabay.');
   };
 
   return (
@@ -45,9 +34,9 @@ const SubscribePage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>

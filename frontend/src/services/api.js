@@ -41,23 +41,15 @@ const api = axios.create({
   withCredentials: true, // Enable credentials to send httpOnly cookies
 });
 
-if (import.meta.env.DEV) {
-}
-
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
-    if (import.meta.env.DEV) {
-    }
-
     // Check cache for GET requests with stale-while-revalidate
     if (config.method === 'get' && !config.skipCache) {
       const cacheKey = getCacheKey(config.url, config.params);
       const cached = getCachedData(cacheKey);
 
       if (cached) {
-        if (import.meta.env.DEV) {
-        }
         // If data is stale, return it immediately but fetch fresh data in background
         if (cached.isStale) {
           // Trigger background refresh without blocking
@@ -105,8 +97,6 @@ api.interceptors.request.use(
 // Response interceptor for error handling
 api.interceptors.response.use(
   (response) => {
-    if (import.meta.env.DEV) {
-    }
     // Cache successful GET responses (skip if this was a background refresh)
     if (response.config.method === 'get' && response.status === 200 && !response.cached && !response.config.skipCache) {
       const cacheKey = getCacheKey(response.config.url, response.config.params);
@@ -155,9 +145,6 @@ api.interceptors.response.use(
 export const apiRequest = {
   get: (url, config = {}) => {
     const cacheKey = getCacheKey(url, config.params);
-
-    if (import.meta.env.DEV) {
-    }
 
     // Temporarily disable request deduplication to debug hanging requests
     // if (pendingRequests.has(cacheKey)) {

@@ -7,7 +7,6 @@ const CommunityHeader = ({
   toggleJoin, 
   currentTab, 
   setCurrentTab, 
-  showComposerModal, 
   setShowComposerModal 
 }) => {
   if (!currentCommunity) return null;

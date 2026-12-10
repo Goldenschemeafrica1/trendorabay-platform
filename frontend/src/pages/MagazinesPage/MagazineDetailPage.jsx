@@ -43,12 +43,10 @@ const MagazineDetailPage = () => {
   useEffect(() => {
     const fetchMagazine = async () => {
       try {
-        if (import.meta.env.DEV) {
-        }
+
         setLoading(true);
         const data = await magazineService.getMagazineBySlug(slug);
-        if (import.meta.env.DEV) {
-        }
+
         setMagazine(data);
       } catch (err) {
         if (import.meta.env.DEV) {
@@ -63,8 +61,7 @@ const MagazineDetailPage = () => {
     if (slug && slug !== 'undefined') {
       fetchMagazine();
     } else {
-      if (import.meta.env.DEV) {
-      }
+
       setLoading(false);
       setError('Invalid magazine slug');
     }

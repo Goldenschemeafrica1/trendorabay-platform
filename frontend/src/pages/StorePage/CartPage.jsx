@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCart } from '../../store/hooks/useCart';
 import { useNavigate } from 'react-router-dom';
 import './CartPage.css';
@@ -49,9 +49,9 @@ const CartPage = () => {
   const [promoCode, setPromoCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [promoApplied, setPromoApplied] = useState(false);
-  const [promoError, setPromoError] = useState('');
+  const [, setPromoError] = useState('');
   const [recommendedProducts] = useState(recommendedData);
-  const [shippingMethod, setShippingMethod] = useState('standard');
+  const [shippingMethod] = useState('standard');
 
   // Valid promo codes
   const validPromoCodes = {
@@ -110,13 +110,6 @@ const CartPage = () => {
   };
 
   // Remove promo code
-  const removePromoCode = () => {
-    setPromoApplied(false);
-    setDiscount(0);
-    setPromoCode('');
-    setPromoError('');
-    showNotification('Promo code removed');
-  };
 
   // Add recommended product to cart
   const addRecommendedToCart = (product) => {

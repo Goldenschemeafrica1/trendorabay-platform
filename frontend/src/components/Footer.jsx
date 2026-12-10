@@ -10,17 +10,6 @@ const Footer = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const scrollToSection = (id) => {
-    if (location.pathname === '/') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/');
-      setTimeout(() => {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }, 250);
-    }
-  };
-
   const scrollToTop = () => {
     const start = window.scrollY;
     if (start === 0) return;
@@ -100,7 +89,7 @@ const Footer = () => {
               <ul>
                 <li><Link to="/stories">Stories</Link></li>
                 <li><Link to="/magazines">Magazines</Link></li>
-                <li><a href="#nl-podcasts" onClick={(e) => { e.preventDefault(); scrollToSection('nl-podcasts'); }}>Podcasts <span className="new-tag">New</span></a></li>
+                <li><Link to="/podcasts">Podcasts <span className="new-tag">New</span></Link></li>
                 <li><Link to="/gallery">Gallery</Link></li>
                 <li><Link to="/business">Marketplace <span className="new-tag">New</span></Link></li>
                 <li><Link to="/merchandise">Merchandise</Link></li>

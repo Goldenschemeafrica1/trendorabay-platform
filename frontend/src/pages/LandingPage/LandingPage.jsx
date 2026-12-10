@@ -139,8 +139,6 @@ const partners = [
   { name: 'Golden Scheme Africa', logo: '/partners/golden-scheme-africa.jpg' },
 ];
 
-const formatPrice = (price) => `KES ${price.toLocaleString()}`;
-
 const LandingPage = () => {
   const navigate = useNavigate();
   const { user } = useSelector(state => state.auth);
@@ -149,7 +147,7 @@ const LandingPage = () => {
   const [magazines, setMagazines] = useState([]);
   const [mustReadFeatures, setMustReadFeatures] = useState([]);
   const [innovationStories, setInnovationStories] = useState([]);
-  const [opportunities, setOpportunities] = useState([]);
+  const [, setOpportunities] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [heroStory, setHeroStory] = useState(null);
   const [podcasts, setPodcasts] = useState([]);
@@ -159,7 +157,7 @@ const LandingPage = () => {
   const [audioError, setAudioError] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef(null);
-  const featured = magazines[0] || initialMagazines[0];
+
 
   // Smooth scroll to top on mount
   useLayoutEffect(() => {
@@ -222,7 +220,7 @@ const LandingPage = () => {
               day: 'numeric', 
               year: 'numeric' 
             })}`;
-          } catch (error) {
+          } catch {
             return 'No deadline';
           }
         };
@@ -374,7 +372,7 @@ const LandingPage = () => {
     // Check if URL is valid
     try {
       new URL(audioUrl);
-    } catch (e) {
+    } catch {
       console.error('Invalid audio URL:', audioUrl);
       toast.error('Invalid audio URL');
       return;
@@ -748,7 +746,7 @@ const LandingPage = () => {
             )}
 
             <div className="nl-podcast-description">
-              <span className="nl-podcast-all-episodes">ALL EPISODES →</span>
+              <Link to="/podcasts" className="nl-podcast-all-episodes">ALL EPISODES →</Link>
               <span className="nl-tag">THE TRENDORABAY PODCAST</span>
               <h3>Conversations beyond the headlines.</h3>
               <p>Real stories and ideas from people shaping Africa's next chapter.</p>

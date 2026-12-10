@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-const HeroSection = ({ heroStory, latestStories }) => {
+const HeroSection = () => {
   return (
     <section className="hero">
       <div className="hero-grid">

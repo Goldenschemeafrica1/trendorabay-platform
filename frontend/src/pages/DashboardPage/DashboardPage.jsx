@@ -19,7 +19,6 @@ const DashboardPage = () => {
   const [activity, setActivity] = useState([]);
   const [loading, setLoading] = useState(true);
   const [listingFormOpen, setListingFormOpen] = useState(false);
-  const [pitchFormOpen, setPitchFormOpen] = useState(false);
   const [showPitchModal, setShowPitchModal] = useState(false);
 
   const fetchDashboardData = async () => {
@@ -838,7 +837,6 @@ const OverviewPanel = ({ user, overview, activity, caps = {}, onAddListing, onSu
   const completion = overview?.profileCompletion ?? 0;
   const hasCap = (c) => !!(caps[c] && caps[c].active);
   const hasStore = overview?.hasStore || false;
-  const profileImage = overview?.profileImage || user?.profile_image;
 
   return (
   <section className="panel active">
@@ -892,7 +890,7 @@ const OverviewPanel = ({ user, overview, activity, caps = {}, onAddListing, onSu
             <span>Edit Profile</span>
             <small>Update your info</small>
           </div>
-          <div className="qa" onClick={() => { setShowPitchModal(true); }} style={{ cursor: 'pointer', pointerEvents: 'auto' }}>
+          <div className="qa" onClick={onSubmitPitch} style={{ cursor: 'pointer', pointerEvents: 'auto' }}>
             <div className="qa-icon">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
             </div>
@@ -972,7 +970,6 @@ const mapPitch = (p) => ({
 });
 
 const PitchesPanel = () => {
-  const navigate = useNavigate();
   const [pitches, setPitches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -1158,7 +1155,7 @@ const PitchForm = ({ onSuccess, onCancel }) => {
       } else {
         setError(res.message || 'Failed to submit pitch');
       }
-    } catch (err) {
+    } catch {
       setError('Failed to submit pitch. Please try again.');
     } finally {
       setSubmitting(false);

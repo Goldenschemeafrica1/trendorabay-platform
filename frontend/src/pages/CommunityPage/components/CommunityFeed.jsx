@@ -4,7 +4,6 @@ const CommunityFeed = ({
   posts, 
   expandedPosts, 
   togglePostExpansion, 
-  formatTimeAgo, 
   formatContent, 
   toggleLike, 
   toggleComments, 

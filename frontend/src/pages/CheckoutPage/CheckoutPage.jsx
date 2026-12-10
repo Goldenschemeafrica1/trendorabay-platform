@@ -83,6 +83,7 @@ const CheckoutPage = () => {
     }
 
     // Generate order number
+    // eslint-disable-next-line react-hooks/purity -- event handler, not render
     const orderNum = '#TB-' + Math.floor(1000 + Math.random() * 9000);
     setOrderNumber(orderNum);
     setShowSuccessModal(true);

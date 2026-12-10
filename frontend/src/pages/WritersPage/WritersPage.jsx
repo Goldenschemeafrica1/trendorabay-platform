@@ -6,6 +6,7 @@ import {
   CheckCircle2, Mail, Clock, MapPin, Send, Check, Plus,
   ArrowRight, AlertCircle, Info
 } from 'lucide-react';
+import writeApplicationService from '../../services/writeApplicationService';
 import './WritersPage.css';
 
 const WHY = [
@@ -53,6 +54,7 @@ const WritersPage = () => {
   const [submitted, setSubmitted] = useState(false);
   const [toast, setToast] = useState({ show: false, type: 'info', message: '' });
   const [counts, setCounts] = useState({ bio: 0, why: 0 });
+  const [submitting, setSubmitting] = useState(false);
   const toastTimer = useRef(null);
 
   const showToast = (message, type = 'info') => {
@@ -79,17 +81,19 @@ const WritersPage = () => {
     return () => io.disconnect();
   }, [submitted]);
 
-  const submitApplication = (e) => {
+  const submitApplication = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const form = e.target;
     const data = Object.fromEntries(new FormData(form).entries());
+    const interests = new FormData(form).getAll('interests');
     const errs = {};
 
     ['name', 'email', 'phone', 'location', 'bio', 'experience', 'why'].forEach(name => {
       const v = (data[name] || '').trim();
       if (!v || (name === 'email' && !EMAIL_RE.test(v))) errs[name] = true;
     });
-    if (form.querySelectorAll('input[name="interests"]:checked').length === 0) errs.interests = true;
+    if (interests.length === 0) errs.interests = true;
     if (!data.agree) errs.agree = true;
 
     setErrors(errs);
@@ -100,8 +104,41 @@ const WritersPage = () => {
       return;
     }
 
-    setSubmitted(true);
-    showToast("Application received. We'll respond within 5 working days.", 'success');
+    const socialMediaLinks = {
+      twitter: (data.twitter || '').trim(),
+      instagram: (data.instagram || '').trim(),
+      linkedin: (data.linkedin || '').trim(),
+      website: (data.website || '').trim()
+    };
+    Object.keys(socialMediaLinks).forEach(k => { if (!socialMediaLinks[k]) delete socialMediaLinks[k]; });
+
+    setSubmitting(true);
+    try {
+      const res = await writeApplicationService.submitApplication({
+        fullName: data.name.trim(),
+        email: data.email.trim(),
+        phoneNumber: (data.phone || '').trim() || undefined,
+        location: data.location.trim(),
+        shortBio: data.bio.trim(),
+        areasOfInterest: interests,
+        writingExperience: data.experience.trim(),
+        portfolioUrl: (data.portfolio || '').trim() || undefined,
+        socialMediaLinks: Object.keys(socialMediaLinks).length ? socialMediaLinks : undefined,
+        writingSampleUrl: (data.sample || '').trim() || undefined,
+        whyWriteForTrendorabay: data.why.trim(),
+        agreeToGuidelines: !!data.agree
+      });
+      if (res.success) {
+        setSubmitted(true);
+        showToast("Application received. We'll respond within 5 working days.", 'success');
+      } else {
+        showToast(res.error || 'Failed to submit application. Please try again.', 'error');
+      }
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Failed to submit application. Please try again.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const counterClass = (len, max) => `counter${len >= max ? ' max' : len >= max * 0.9 ? ' near' : ''}`;
@@ -124,9 +161,9 @@ const WritersPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="African street" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="African art" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="African street" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="African art" /></div>
           </div>
         </div>
       </section>
@@ -349,8 +386,8 @@ const WritersPage = () => {
                   </div>
 
                   <div className="form-submit" style={{ marginTop: '22px' }}>
-                    <button type="submit" className="btn btn-solid btn-lg">
-                      <Send /> Submit application
+                    <button type="submit" className="btn btn-solid btn-lg" disabled={submitting}>
+                      <Send /> {submitting ? 'Submitting…' : 'Submit application'}
                     </button>
                   </div>
                   <div className="form-note">We review every application personally. Expect to hear from us within 5 working days.</div>

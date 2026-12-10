@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './GalleryPage.css';
 import galleryService from '../../services/galleryService';
 
@@ -197,7 +197,7 @@ const GalleryPage = () => {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImage]);
+  }, [selectedImage, closeLightbox, navigateImage]);
 
   // Body overflow when lightbox is open
   useEffect(() => {
@@ -231,11 +231,11 @@ const GalleryPage = () => {
     setSelectedImage(image);
   };
 
-  const closeLightbox = () => {
+  const closeLightbox = useCallback(() => {
     setSelectedImage(null);
-  };
+  }, []);
 
-  const navigateImage = (direction) => {
+  const navigateImage = useCallback((direction) => {
     if (!selectedImage) return;
     const filteredImages = currentCategory === 'All' 
       ? galleryImages 
@@ -250,7 +250,7 @@ const GalleryPage = () => {
     }
     
     setSelectedImage(filteredImages[newIndex]);
-  };
+  }, [selectedImage, galleryImages, currentCategory]);
 
   const filteredImages = currentCategory === 'All' 
     ? galleryImages 
@@ -274,7 +274,7 @@ const GalleryPage = () => {
               <div key={i} className={`tile ${['ta', 'tb', 'tc'][i]}`}>
                 {galleryImages[i]
                   ? <img src={galleryImages[i].image_url} alt={galleryImages[i].title || 'Gallery photo'} />
-                  : <img src={['/hero.jpeg', '/road.jpeg', '/hero2.jpeg'][i]} alt="Gallery" />}
+                  : <img src={['/landing-hero-3.jpeg', '/landing-hero-1.jpeg', '/landing-hero-2.jpeg'][i]} alt="Gallery" />}
               </div>
             ))}
           </div>

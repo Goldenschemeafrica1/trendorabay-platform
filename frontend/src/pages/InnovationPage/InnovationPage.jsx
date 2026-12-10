@@ -6,7 +6,7 @@ import './InnovationPage.css';
 
 const InnovationPage = () => {
   const [email, setEmail] = useState('');
-  const [toastMsg, setToastMsg] = useState('');
+  const [, setToastMsg] = useState('');
   const spotlightsTrackRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -143,9 +143,9 @@ const InnovationPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=700&q=85" alt="Technology" /></div>
-            <div className="tile tb"><img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=600&q=85" alt="Creators" /></div>
-            <div className="tile tc"><img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=600&q=85" alt="Teamwork" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Technology" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creators" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Teamwork" /></div>
           </div>
         </div>
       </section>

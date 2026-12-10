@@ -223,9 +223,9 @@ const PartnerPage = () => {
             </div>
           </div>
           <div className="pp-hero-art">
-            <div className="pp-tile ta"><img src="/hero.jpeg" alt="Partnership" /></div>
-            <div className="pp-tile tb"><img src="/road.jpeg" alt="Creators" /></div>
-            <div className="pp-tile tc"><img src="/hero2.jpeg" alt="Community" /></div>
+            <div className="pp-tile ta"><img src="/landing-hero-3.jpeg" alt="Partnership" /></div>
+            <div className="pp-tile tb"><img src="/landing-hero-1.jpeg" alt="Creators" /></div>
+            <div className="pp-tile tc"><img src="/landing-hero-2.jpeg" alt="Community" /></div>
           </div>
         </div>
       </section>
@@ -239,7 +239,9 @@ const PartnerPage = () => {
             <p>Each partnership is designed to create mutual value — not just reach, but real outcomes for both sides.</p>
           </div>
           <div className="types-grid">
-            {PARTNER_TYPES.map(({ icon: Icon, title, text, tags }) => (
+            {PARTNER_TYPES.map(({ icon, title, text, tags }) => {
+              const Icon = icon;
+              return (
               <div className="type-card reveal" key={title}>
                 <div className="type-icon"><Icon /></div>
                 <h3>{title}</h3>
@@ -248,7 +250,8 @@ const PartnerPage = () => {
                   {tags.map((t) => <span key={t}>{t}</span>)}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -262,13 +265,16 @@ const PartnerPage = () => {
             <p>Every partnership is bespoke, but these are the core benefits almost all of our partners get value from.</p>
           </div>
           <div className="why-grid">
-            {WHY_ITEMS.map(({ icon: Icon, title, text }) => (
+            {WHY_ITEMS.map(({ icon, title, text }) => {
+              const Icon = icon;
+              return (
               <div className="why-card reveal" key={title}>
                 <div className="why-icon"><Icon /></div>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

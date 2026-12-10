@@ -5,13 +5,8 @@ import TeamSection from './TeamSection';
 import './AboutPage.css';
 
 const AboutPage = () => {
-  const [toast, setToast] = useState({ show: false, message: '' });
-  const [visibleElements, setVisibleElements] = useState(new Set());
-
-  const showToast = (msg) => {
-    setToast({ show: true, message: msg });
-    setTimeout(() => setToast({ show: false, message: '' }), 2200);
-  };
+  const [toast] = useState({ show: false, message: '' });
+  const [, setVisibleElements] = useState(new Set());
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -49,9 +44,9 @@ const AboutPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="Trendorabay Magazine Issue 001" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Road to 10,000 Followers" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Join Our Team" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Trendorabay Magazine Issue 001" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Road to 10,000 Followers" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Join Our Team" /></div>
           </div>
         </div>
       </section>

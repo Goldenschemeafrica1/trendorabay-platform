@@ -4,6 +4,26 @@ import auth from '../../middleware/auth.js';
 
 const router = express.Router();
 
+// Get recent members across all communities (for the public communities page sidebar)
+router.get('/members/recent', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT u.id, u.username, u.first_name, u.last_name,
+              u.profile_image_url AS avatar, ANY_VALUE(c.name) AS community_name,
+              MAX(cm.joined_at) AS joined_at
+       FROM community_members cm
+       JOIN users u ON cm.user_id = u.id
+       JOIN communities c ON cm.community_id = c.id
+       GROUP BY u.id
+       ORDER BY joined_at DESC
+       LIMIT 12`
+    );
+    res.json({ success: true, data: rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Get community members
 router.get('/:id/members', async (req, res, next) => {
   try {

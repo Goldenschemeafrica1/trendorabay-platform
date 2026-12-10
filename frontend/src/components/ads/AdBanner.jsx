@@ -16,7 +16,7 @@ const AdBanner = ({ location, className = '' }) => {
           // Pick a random ad so multiple placements rotate evenly
           setAd(ads[Math.floor(Math.random() * ads.length)]);
         }
-      } catch (err) {
+      } catch {
         // Ads are non-critical — fail silently
       }
     };

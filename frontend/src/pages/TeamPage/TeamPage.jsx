@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import HeroCollage from '../../components/HeroCollage/HeroCollage';
 import './TeamPage.css';
 
 // Team data - same as AboutPage but focused on team
@@ -165,6 +166,7 @@ const TeamPage = () => {
               </div>
             </div>
           </div>
+          <HeroCollage />
         </div>
         <div className="hero-pattern"></div>
       </section>

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import CommunityDetailPageSkeleton from '../../components/CommunityDetailPageSkeleton';
@@ -135,14 +134,18 @@ const storyCoverImage = (story) => {
 
 const StoryLinkPreview = ({ content }) => {
   const slug = extractStorySlug(content);
-  const [story, setStory] = useState(null);
+  const [story, setStory] = useState(() =>
+    slug && storyPreviewCache.has(slug) ? storyPreviewCache.get(slug) : null
+  );
+  const [prevSlug, setPrevSlug] = useState(slug);
+
+  if (slug !== prevSlug) {
+    setPrevSlug(slug);
+    setStory(slug && storyPreviewCache.has(slug) ? storyPreviewCache.get(slug) : null);
+  }
 
   useEffect(() => {
-    if (!slug) { setStory(null); return; }
-    if (storyPreviewCache.has(slug)) {
-      setStory(storyPreviewCache.get(slug));
-      return;
-    }
+    if (!slug || storyPreviewCache.has(slug)) return;
     let alive = true;
     api.get(`/stories/${slug}`)
       .then((res) => {
@@ -209,6 +212,7 @@ const CommunityDetailPage = () => {
 
   useEffect(() => {
     fetchCommunity();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // Measure description and truncate to 3 lines with inline "See more"
@@ -368,7 +372,7 @@ const CommunityDetailPage = () => {
       } else {
         toast.error(data.error || 'Failed to delete post');
       }
-    } catch (e) {
+    } catch {
       toast.error('Failed to delete post');
     }
   };
@@ -434,7 +438,7 @@ const CommunityDetailPage = () => {
       if (data.success) {
         setPosts(ps => ps.map(p => p.id === postId ? { ...p, poll_data: JSON.stringify(data.data) } : p));
       }
-    } catch (e) {
+    } catch {
       toast.error('Failed to vote');
     }
   };
@@ -497,7 +501,7 @@ const CommunityDetailPage = () => {
     try {
       const res = await api.get('/users/saved');
       setSavedIds(new Set((res.data.data || []).map(s => saveKey(s.item_type, s.item_id))));
-    } catch (e) { /* not logged in or endpoint unavailable */ }
+    } catch { /* not logged in or endpoint unavailable */ }
   };
 
   const toggleLike = async (post) => {
@@ -511,7 +515,7 @@ const CommunityDetailPage = () => {
           ? { ...p, liked: data.liked, likes_count: (p.likes_count || 0) + (data.liked ? 1 : -1) }
           : p));
       }
-    } catch (e) { toast.error('Failed to like'); }
+    } catch { toast.error('Failed to like'); }
   };
 
   const toggleComments = async (post) => {
@@ -523,7 +527,7 @@ const CommunityDetailPage = () => {
         const res = await fetch(`${api.defaults.baseURL}/community-posts/${post.id}`);
         const data = await res.json();
         if (data.success) setCommentsMap(m => ({ ...m, [post.id]: data.data.comments || [] }));
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     }
   };
 
@@ -540,7 +544,7 @@ const CommunityDetailPage = () => {
         setPosts(ps => ps.map(p => p.id === post.id ? { ...p, comments_count: (p.comments_count || 0) + 1 } : p));
         setCommentInput('');
       }
-    } catch (e) { toast.error('Failed to comment'); }
+    } catch { toast.error('Failed to comment'); }
   };
 
   const toggleSave = async (item, type, title) => {
@@ -561,7 +565,7 @@ const CommunityDetailPage = () => {
         });
         toast.success(res.data.saved ? 'Saved' : 'Removed from saved');
       }
-    } catch (e) { toast.error('Failed to save'); }
+    } catch { toast.error('Failed to save'); }
   };
 
   const shareItem = (title, text) => {
@@ -635,7 +639,7 @@ const CommunityDetailPage = () => {
         const res = await fetch(`${api.defaults.baseURL}/community-discussions/${discussion.id}`);
         const data = await res.json();
         if (data.success) setRepliesMap(m => ({ ...m, [discussion.id]: data.data.replies || [] }));
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     }
   };
 
@@ -654,7 +658,7 @@ const CommunityDetailPage = () => {
     } catch (e) { toast.error(e.response?.data?.error || 'Failed to reply'); }
   };
 
-  const fetchEvents = async (communityId) => {
+  const fetchEvents = async () => {
     try {
       const response = await fetch(`${api.defaults.baseURL}/events?limit=10`);
       const data = await response.json();
@@ -771,10 +775,10 @@ const CommunityDetailPage = () => {
               <img src={community.cover || '/community-hero-1.jpg'} alt={community.name} />
             </div>
             <div className="tile tb">
-              <img src="/road.jpeg" alt="" />
+              <img src="/landing-hero-1.jpeg" alt="" />
             </div>
             <div className="tile tc">
-              <img src="/hero2.jpeg" alt="" />
+              <img src="/landing-hero-2.jpeg" alt="" />
             </div>
           </div>
         </div>
@@ -1251,7 +1255,7 @@ const CommunityDetailPage = () => {
             <button className="btn btn-solid btn-sm">Create Event</button>
           </div>
           <div className="events-list">
-            {events.length > 0 ? events.map((event, i) => (
+            {events.length > 0 ? events.map((event) => (
               <div key={event.id} className="event-row">
                 <div className="event-date-block">
                   <div className="month">{new Date(event.date).toLocaleString('default', { month: 'short' }).toUpperCase()}</div>

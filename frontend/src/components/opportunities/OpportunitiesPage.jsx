@@ -13,7 +13,7 @@ const OpportunitiesPage = () => {
   const [toast, setToast] = useState({ show: false, message: '' });
   const [showPostModal, setShowPostModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [selectedOpp, setSelectedOpp] = useState(null);
+  const [selectedOpp] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -77,12 +77,6 @@ const OpportunitiesPage = () => {
     return Math.ceil((d.getTime() - Date.now()) / 86400000);
   };
 
-  const getDeadlineClass = (days) => {
-    if (days <= 5) return 'urgent';
-    if (days <= 10) return 'soon';
-    return 'normal';
-  };
-
   const getDeadlineBadge = (days) => {
     if (days === null) return <span className="deadline normal">No deadline</span>;
     if (days <= 0) return <span className="deadline urgent">Closed</span>;
@@ -137,9 +131,9 @@ const OpportunitiesPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>

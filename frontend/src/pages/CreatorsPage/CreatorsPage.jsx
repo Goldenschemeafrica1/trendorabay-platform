@@ -319,9 +319,9 @@ const CreatorsPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="Creator" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Art" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Design" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Creator" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Art" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Design" /></div>
           </div>
         </div>
       </section>
@@ -504,11 +504,12 @@ const CreatorsPage = () => {
             ) : filteredCreators.map((creator) => (
               <div key={creator.id} className="ccard">
                 <div className="ccard-top">
-                  {creator.photo ? (
-                    <img className={`av ${creator.avClass}`} src={creator.photo} alt={creator.name} style={{ objectFit: 'cover' }} />
-                  ) : (
-                    <div className={`av ${creator.avClass}`}>{creator.avatar}</div>
-                  )}
+                  <div className={`av ${creator.avClass}`} style={{ position: 'relative', overflow: 'hidden' }}>
+                    {creator.avatar}
+                    {creator.photo && (
+                      <img src={creator.photo} alt={creator.name} onError={(e) => e.currentTarget.remove()} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                    )}
+                  </div>
                   <div>
                     <div className="ccard-name">
                       {creator.name}

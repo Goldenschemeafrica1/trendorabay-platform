@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import CreatorDetailPageSkeleton from './CreatorDetailPageSkeleton';
+import HeroCollage from '../../components/HeroCollage/HeroCollage';
 import useSEO, { absoluteUrl, toPlainText } from '../../hooks/useSEO';
 import './CreatorDetailPage.css';
 
@@ -148,6 +149,7 @@ const CreatorDetailPage = () => {
           <span className="eyebrow">Creator Details</span>
           <h1>Full Profiles &amp; Portfolios</h1>
           <p>Select a creator to explore their complete profile — biography, skills, experience, selected work, services and ways to get in touch, all in one view.</p>
+          <HeroCollage />
         </div>
       </section>
 
@@ -172,11 +174,12 @@ const CreatorDetailPage = () => {
                   className={`c-row ${c.id === creator.id ? 'active' : ''}`}
                   onClick={() => navigate(`/creator/${c.id}`)}
                 >
-                  {c.photo ? (
-                    <img className={`av av-${c.av}`} src={c.photo} alt={c.name} style={{ objectFit: 'cover' }} />
-                  ) : (
-                    <div className={`av av-${c.av}`}>{getInitials(c.name)}</div>
-                  )}
+                  <div className={`av av-${c.av}`} style={{ position: 'relative', overflow: 'hidden' }}>
+                    {getInitials(c.name)}
+                    {c.photo && (
+                      <img src={c.photo} alt={c.name} onError={(e) => e.currentTarget.remove()} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                    )}
+                  </div>
                   <div className="c-row-info">
                     <div className="c-row-name">{c.name}</div>
                     <div className="c-row-title">{c.title}</div>
@@ -193,11 +196,12 @@ const CreatorDetailPage = () => {
             <div className="dp-card">
               {/* Header */}
               <div className="dp-head">
-                {creator.photo ? (
-                  <img className={`av av-${creator.av}`} src={creator.photo} alt={creator.name} style={{ objectFit: 'cover' }} />
-                ) : (
-                  <div className={`av av-${creator.av}`}>{getInitials(creator.name)}</div>
-                )}
+                <div className={`av av-${creator.av}`} style={{ position: 'relative', overflow: 'hidden' }}>
+                  {getInitials(creator.name)}
+                  {creator.photo && (
+                    <img src={creator.photo} alt={creator.name} onError={(e) => e.currentTarget.remove()} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  )}
+                </div>
                 <div className="dp-id">
                   <h1>{creator.name}</h1>
                   <div className="role">{creator.title}</div>

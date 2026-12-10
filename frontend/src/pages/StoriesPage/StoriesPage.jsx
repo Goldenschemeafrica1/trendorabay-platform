@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import './StoriesPage.css';
@@ -25,7 +25,7 @@ const StoriesPage = () => {
   };
 
   // Fallback sample data
-  const SAMPLE_STORIES = [
+  const SAMPLE_STORIES = useMemo(() => [
     { id: 1, title: 'The designers rebuilding Swahili typography from scratch',
       cat: 'Creators & craft', author: 'Amara Kimani', city: 'Nairobi',
       date: '2025-11-04', readTime: '12 min', views: 2840, art: 'art-3', featured: true,
@@ -131,7 +131,7 @@ const StoriesPage = () => {
       body: ['Publishing in Africa has always been fragile. Small print runs, expensive distribution, thin margins, limited access to capital. The independent publishers surviving today are the ones that found a way around those constraints.'],
       bio: 'Njeri writes about business, cooperatives and the East African coast. She lives in Mombasa.'
     }
-  ];
+  ], []);
 
   // Fetch stories from API
   useEffect(() => {
@@ -171,7 +171,7 @@ const StoriesPage = () => {
     };
 
     fetchStories();
-  }, []);
+  }, [SAMPLE_STORIES]);
 
   // Extract categories dynamically from stories
   const CATEGORIES = ['All', ...new Set(stories.map(s => s.cat))];
@@ -273,7 +273,6 @@ const StoriesPage = () => {
     return () => document.removeEventListener('keydown', handleEsc);
   }, []);
 
-  const authors = new Set(stories.map(s => s.author));
 
   // Show loading state
   if (loading) {
@@ -308,9 +307,9 @@ const StoriesPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>

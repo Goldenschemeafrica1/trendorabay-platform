@@ -619,8 +619,44 @@ body.dark-mode .creators-page .hero .light-btn:hover{background:#4b5563}
   .creators-page .hero-cta{width:100%;gap:6px}
   .creators-page .hero-cta .dark-btn,
   .creators-page .hero-cta .light-btn{text-align:center;padding:3px 7px;font-size:8.5px}
-  .pillars{grid-template-columns:1fr}
-  .steps,.steps.hirer-steps{grid-template-columns:1fr}
+  .pillars{
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    gap:12px;
+    padding:4px 4px 16px;
+    margin:0 -4px;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  .pillars::-webkit-scrollbar{display:none}
+  .pillars .pillar{
+    flex:0 0 78%;
+    min-width:0;
+    scroll-snap-align:start;
+  }
+  .steps,.steps.hirer-steps{
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    gap:12px;
+    padding:4px 4px 16px;
+    margin:0 -4px;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+    -webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+  }
+  .steps::-webkit-scrollbar,.steps.hirer-steps::-webkit-scrollbar{display:none}
+  .steps .step-card,.steps.hirer-steps .step-card{
+    flex:0 0 78%;
+    min-width:0;
+    scroll-snap-align:start;
+  }
   .creator-grid{grid-template-columns:1fr}
   .filter-bar{grid-template-columns:1fr}
   .brief-filters{flex-direction:column;align-items:stretch}

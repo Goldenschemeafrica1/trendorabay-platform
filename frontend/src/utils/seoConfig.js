@@ -16,6 +16,7 @@ const ROUTES = [
   { pattern: /^\/magazines$/, title: t('Magazines'), description: 'Digital magazines featuring stories, culture, business and creativity.' },
   { pattern: /^\/magazines\/[^/]+/, title: t('Magazine'), description: 'Read this magazine on Trendorabay.' },
   { pattern: /^\/gallery$/, title: t('Gallery'), description: 'Photo galleries from Trendorabay — culture, events and community moments.' },
+  { pattern: /^\/podcasts$/, title: t('Podcasts'), description: 'Listen to Trendorabay podcasts — conversations beyond the headlines, real stories and ideas from people shaping Africa\'s next chapter.' },
 
   // Community
   { pattern: /^\/communities$/, title: t('Communities'), description: 'Join Trendorabay communities and connect with creators, professionals and culture lovers.' },

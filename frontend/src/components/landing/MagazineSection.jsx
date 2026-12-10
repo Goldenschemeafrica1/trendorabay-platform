@@ -1,7 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
 
-const formatPrice = (price) => `KES ${price.toLocaleString()}`;
-
 const MagazineCover = ({ magazine, variant = '', lazy = true }) => (
   <div className={`nl-mag-cover nl-cover-${magazine.cover} ${variant}`}>
     {magazine.image ? (

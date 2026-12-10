@@ -20,6 +20,7 @@ const CommunityPage = () => {
     return saved ? new Set(JSON.parse(saved)) : new Set();
   });
   const [categories, setCategories] = useState(['All']);
+  const [activeMembers, setActiveMembers] = useState([]);
 
 
   useEffect(() => {
@@ -27,7 +28,20 @@ const CommunityPage = () => {
     fetchUserJoinedCommunities();
     fetchCategories();
     fetchDiscussions();
+    fetchActiveMembers();
   }, []);
+
+  const fetchActiveMembers = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/communities/members/recent`);
+      const data = await response.json();
+      if (data.success && data.data) {
+        setActiveMembers(data.data);
+      }
+    } catch (error) {
+      console.error('Error fetching active members:', error);
+    }
+  };
 
   const fetchDiscussions = async () => {
     try {
@@ -99,7 +113,7 @@ const CommunityPage = () => {
         }));
         setCommunities(transformed);
       }
-    } catch (error) {
+    } catch {
       // Use mock data if API fails
       const mockCommunities = [
         { id: 1, dbId: 1, name: 'Art Community', category: 'Art', shortDesc: 'Drawing, painting, digital art and critique circles.', members: 4820, cover: '' },
@@ -200,9 +214,9 @@ const CommunityPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/hero.jpeg" alt="African fashion" /></div>
-            <div className="tile tb"><img src="/road.jpeg" alt="Creator" /></div>
-            <div className="tile tc"><img src="/hero2.jpeg" alt="Art" /></div>
+            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
+            <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>
         </div>
       </section>
@@ -404,12 +418,23 @@ const CommunityPage = () => {
               <div className="side-card">
                 <h4>Active Members</h4>
                 <div className="side-members">
-                  {['Amina', 'Brian', 'David', 'Zainab', 'Kevin', 'Grace', 'Fatima', 'Tunde'].map((name, i) => (
-                    <span key={name} className="side-member">
-                      <div className={`av av-${(i % 6) + 1}`}>{name.substring(0, 2).toUpperCase()}</div>
-                      {name}
-                    </span>
-                  ))}
+                  {activeMembers.length > 0 ? activeMembers.map((member, i) => {
+                    const name = member.first_name || member.username || 'Member';
+                    const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+                    return (
+                      <span key={member.id} className="side-member">
+                        <div className={`av av-${(i % 6) + 1}`} style={{ position: 'relative', overflow: 'hidden' }}>
+                          {initials}
+                          {member.avatar && (
+                            <img src={member.avatar} alt={name} onError={(e) => e.currentTarget.remove()} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                          )}
+                        </div>
+                        {name}
+                      </span>
+                    );
+                  }) : (
+                    <p style={{ fontSize: '11.5px', color: 'var(--muted)' }}>No members yet.</p>
+                  )}
                 </div>
               </div>
 

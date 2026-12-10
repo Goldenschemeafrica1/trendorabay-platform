@@ -9,11 +9,11 @@ const OpportunityDetailPage = () => {
   const navigate = useNavigate();
   const [opportunity, setOpportunity] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error] = useState(null);
   const [saved, setSaved] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
-  const [opportunityData, setOpportunityData] = useState(null);
+  const [, setOpportunityData] = useState(null);
 
   useEffect(() => {
     const fetchOpportunity = async () => {

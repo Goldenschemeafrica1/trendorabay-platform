@@ -51,6 +51,7 @@ import MagazinesPage from './pages/MagazinesPage/MagazinesPage';
 import StoriesPage from './pages/StoriesPage/StoriesPage';
 import StoryDetailPage from './pages/StoryDetailPage/StoryDetailPage';
 import MusicPage from './pages/MusicPage/MusicPage';
+import PodcastPage from './pages/PodcastPage/PodcastPage';
 import CommunityPage from './pages/CommunityPage/CommunityPage';
 import CommunityDetailPage from './pages/CommunityPage/CommunityDetailPage';
 import OpportunityDetailPage from './pages/OpportunityDetailPage/OpportunityDetailPage';
@@ -265,6 +266,7 @@ function App() {
         <Route path="/opportunities" element={<OpportunitiesPage />} />
         <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
         <Route path="/community/music" element={<MusicPage />} />
+        <Route path="/podcasts" element={<PodcastPage />} />
 
         {/* Information Pages */}
         <Route path="/about" element={<AboutPage />} />

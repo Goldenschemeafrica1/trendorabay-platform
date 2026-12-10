@@ -1,19 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import storeService from '../../services/storeService';
 import dashboardService from '../../services/dashboardService';
+import listingService from '../../services/listingService';
 import './SellerRegistrationPage.css';
 
-const CATEGORY_OPTIONS = [
-  { value: 'fashion', label: 'Fashion & Apparel' },
-  { value: 'art', label: 'Art & Prints' },
-  { value: 'home', label: 'Home Decor' },
-  { value: 'digital', label: 'Digital Products' },
-  { value: 'photography', label: 'Photography' },
-  { value: 'design', label: 'Design Services' },
-  { value: 'music', label: 'Music & Audio' },
-  { value: 'other', label: 'Other' }
+const FALLBACK_CATEGORIES = [
+  'Fashion & Apparel', 'Art & Prints', 'Home Decor', 'Digital Products',
+  'Photography', 'Design Services', 'Music & Audio'
 ];
 
 const SellerRegistrationPage = () => {
@@ -22,6 +17,7 @@ const SellerRegistrationPage = () => {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({
     name: '',
     type: 'creator',
@@ -32,6 +28,15 @@ const SellerRegistrationPage = () => {
     website: '',
     socialMedia: ''
   });
+
+  useEffect(() => {
+    listingService.getCategories()
+      .then(res => {
+        const names = (res.data || []).map(c => c.name).filter(Boolean);
+        setCategories(names.length ? names : FALLBACK_CATEGORIES);
+      })
+      .catch(() => setCategories(FALLBACK_CATEGORIES));
+  }, []);
 
   const handleChange = (e) => {
     setForm({
@@ -62,11 +67,10 @@ const SellerRegistrationPage = () => {
       });
 
       if (res.success) {
-        const categoryLabel = CATEGORY_OPTIONS.find((c) => c.value === form.category)?.label || form.category;
         const sellerPayload = {
           storeName: form.name,
           description: form.description,
-          categories: categoryLabel,
+          categories: form.category,
           whatsapp: form.phone,
           active: true
         };
@@ -165,14 +169,10 @@ const SellerRegistrationPage = () => {
                         required
                       >
                         <option value="">Select category</option>
-                        <option value="fashion">Fashion & Apparel</option>
-                        <option value="art">Art & Prints</option>
-                        <option value="home">Home Decor</option>
-                        <option value="digital">Digital Products</option>
-                        <option value="photography">Photography</option>
-                        <option value="design">Design Services</option>
-                        <option value="music">Music & Audio</option>
-                        <option value="other">Other</option>
+                        {categories.map(cat => (
+                          <option key={cat} value={cat}>{cat}</option>
+                        ))}
+                        <option value="Other">Other</option>
                       </select>
                     </div>
                     <div className="field">

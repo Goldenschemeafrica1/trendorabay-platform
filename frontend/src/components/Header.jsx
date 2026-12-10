@@ -15,7 +15,7 @@ const navLinks = [
   { label: 'Marketplace', target: '/store', isRoute: true },
   { label: 'Business', target: '/business', isRoute: true },
   { label: 'Creators', target: '/creators', isRoute: true },
-  { label: 'Podcasts', target: 'nl-podcasts' },
+  { label: 'Podcasts', target: '/podcasts', isRoute: true },
   { label: 'Opportunities', target: '/opportunities', isRoute: true },
 ];
 

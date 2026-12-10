@@ -24,7 +24,7 @@ const GoogleAd = ({ adSlot, adFormat = 'auto', height = '250px', style = {}, cla
       try {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
         pushedRef.current = true;
-      } catch (error) {
+      } catch {
         // Ad already filled or slot invalid — don't retry
         pushedRef.current = true;
       }

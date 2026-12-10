@@ -12,11 +12,9 @@ const merchService = {
     if (filters.limit) params.append('limit', filters.limit);
     if (filters.search) params.append('search', filters.search);
 
-    if (import.meta.env.DEV) {
-    }
+
     const response = await apiRequest.get(`/products?${params.toString()}`);
-    if (import.meta.env.DEV) {
-    }
+
     return response.data;
   },
 

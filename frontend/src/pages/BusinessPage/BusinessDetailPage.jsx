@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { 
   CheckCircle, Mail, Phone, MapPin, Globe, Instagram, Linkedin, 
   Star, ShoppingCart, ExternalLink, Plus, X, ChevronRight,
@@ -12,7 +12,7 @@ import './BusinessDetailPage.css';
 
 const BusinessDetailPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+
   const [activeSection, setActiveSection] = useState('overview');
   const [following, setFollowing] = useState(false);
   const [business, setBusiness] = useState(null);
