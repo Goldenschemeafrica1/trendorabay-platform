@@ -11,7 +11,7 @@ const navLinks = [
   { label: 'Latest', target: 'nl-latest' },
   { label: 'Communities', target: '/communities', isRoute: true },
   { label: 'Pricing', target: '/subscribe', isRoute: true },
-  { label: 'Magazines', target: 'nl-magazines' },
+  { label: 'Magazines', target: '/magazines', isRoute: true },
   { label: 'Marketplace', target: '/store', isRoute: true },
   { label: 'Business', target: '/business', isRoute: true },
   { label: 'Creators', target: '/creators', isRoute: true },

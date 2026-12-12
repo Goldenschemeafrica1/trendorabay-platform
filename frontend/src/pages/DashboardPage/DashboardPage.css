@@ -543,7 +543,7 @@ h1, h2, h3, h4 {
   line-height: 1.5;
 }
 
-.eyebrow {
+.dashboard-app .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
