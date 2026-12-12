@@ -53,11 +53,11 @@
   margin: 0;
 }
 
-.section {
+.category-detail-page .section {
   margin-bottom: 56px;
 }
 
-.section h2 {
+.category-detail-page .section h2 {
   font-size: 1.8rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -233,7 +233,7 @@
     gap: 20px;
   }
 
-  .section h2 {
+  .category-detail-page .section h2 {
     font-size: 1.4rem;
   }
 }
@@ -260,7 +260,7 @@ body.dark-mode .category-header p {
   color: #9ca3af;
 }
 
-body.dark-mode .section h2 {
+body.dark-mode .category-detail-page .section h2 {
   color: #f7f7f5;
 }
 

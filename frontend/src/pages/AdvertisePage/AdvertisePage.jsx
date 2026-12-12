@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import HeroSection from '../../components/landing/HeroSection';
+import inquiryService from '../../services/inquiryService';
 import './AdvertisePage.css';
 
 const PACKAGES = [
@@ -42,6 +43,7 @@ const AdvertisePage = () => {
   });
   const [errors, setErrors] = useState({});
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
   const formRef = useRef(null);
 
@@ -87,8 +89,9 @@ const AdvertisePage = () => {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const newErrors = validateForm();
 
     if (Object.keys(newErrors).length > 0) {
@@ -97,8 +100,28 @@ const AdvertisePage = () => {
       return;
     }
 
-    setFormSubmitted(true);
-    showToast('Enquiry sent. We\'ll respond within 24 hours.', 'success');
+    setSubmitting(true);
+    try {
+      const res = await inquiryService.submitInquiry({
+        name: formData.name.trim(),
+        company: formData.company.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || undefined,
+        campaignType: formData.format || undefined,
+        budget: formData.budget || undefined,
+        message: formData.message.trim() || undefined
+      });
+      if (res.success) {
+        setFormSubmitted(true);
+        showToast('Enquiry sent. We\'ll respond within 24 hours.', 'success');
+      } else {
+        showToast(res.error || 'Failed to send enquiry. Please try again.', 'error');
+      }
+    } catch (error) {
+      showToast(error.response?.data?.error || 'Failed to send enquiry. Please try again.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetForm = () => {
@@ -325,12 +348,6 @@ const AdvertisePage = () => {
           <div className="campaign-grid">
             {PACKAGES.map((pkg) => (
               <div className={`campaign reveal${pkg.featured ? ' featured' : ''}`} key={pkg.tier}>
-                {pkg.featured && (
-                  <div className="campaign-ribbon">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
-                    Most popular
-                  </div>
-                )}
                 <div className="campaign-tier">
                   <span className="tier-name">{pkg.tier}</span>
                   <span className="tier-badge">{billing === 'yearly' ? `${pkg.badge} · 12 runs` : pkg.badge}</span>
@@ -417,15 +434,15 @@ const AdvertisePage = () => {
               <div className="contact-meta">
                 <div className="contact-meta-row">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                  <a href="mailto:advertise@trendorabay.com">advertise@trendorabay.com</a>
+                  <a href="mailto:trendorabay@trendorabay.com">trendorabay@trendorabay.com</a>
                 </div>
                 <div className="contact-meta-row">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                  +254 700 000 000
+                  +254 111 773 508
                 </div>
                 <div className="contact-meta-row">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                  Mombasa, Kenya · Mon–Fri, 9am–6pm EAT
+                  Ruiru, Kenya
                 </div>
               </div>
             </div>
@@ -484,9 +501,9 @@ const AdvertisePage = () => {
                       <textarea name="message" rows="3" value={formData.message} onChange={handleChange} placeholder="Tell us about your goals, target audience or anything else we should know."></textarea>
                     </div>
                     <div className="form-submit">
-                      <button type="submit" className="btn btn-solid">
+                      <button type="submit" className="btn btn-solid" disabled={submitting}>
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        Submit enquiry
+                        {submitting ? 'Sending…' : 'Submit enquiry'}
                       </button>
                     </div>
                     <div className="form-note">We'll respond within 24 hours. By submitting you agree to our privacy policy.</div>

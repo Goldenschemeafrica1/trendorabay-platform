@@ -57,3 +57,16 @@
     margin: 0 auto;
   }
 }
+
+@media (max-width: 600px) {
+  .hero-collage__tile {
+    border-radius: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero-collage {
+    height: 200px;
+    max-width: 240px;
+  }
+}

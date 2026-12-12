@@ -186,6 +186,27 @@ const GalleryPage = () => {
     fetchGalleryImages();
   }, []);
 
+  const closeLightbox = useCallback(() => {
+    setSelectedImage(null);
+  }, []);
+
+  const navigateImage = useCallback((direction) => {
+    if (!selectedImage) return;
+    const filteredImages = currentCategory === 'All'
+      ? galleryImages
+      : galleryImages.filter(img => img.category === currentCategory);
+    const currentIndex = filteredImages.findIndex(img => img.id === selectedImage.id);
+    let newIndex;
+
+    if (direction === 'next') {
+      newIndex = (currentIndex + 1) % filteredImages.length;
+    } else {
+      newIndex = (currentIndex - 1 + filteredImages.length) % filteredImages.length;
+    }
+
+    setSelectedImage(filteredImages[newIndex]);
+  }, [selectedImage, galleryImages, currentCategory]);
+
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -230,27 +251,6 @@ const GalleryPage = () => {
   const openLightbox = (image) => {
     setSelectedImage(image);
   };
-
-  const closeLightbox = useCallback(() => {
-    setSelectedImage(null);
-  }, []);
-
-  const navigateImage = useCallback((direction) => {
-    if (!selectedImage) return;
-    const filteredImages = currentCategory === 'All' 
-      ? galleryImages 
-      : galleryImages.filter(img => img.category === currentCategory);
-    const currentIndex = filteredImages.findIndex(img => img.id === selectedImage.id);
-    let newIndex;
-    
-    if (direction === 'next') {
-      newIndex = (currentIndex + 1) % filteredImages.length;
-    } else {
-      newIndex = (currentIndex - 1 + filteredImages.length) % filteredImages.length;
-    }
-    
-    setSelectedImage(filteredImages[newIndex]);
-  }, [selectedImage, galleryImages, currentCategory]);
 
   const filteredImages = currentCategory === 'All' 
     ? galleryImages 

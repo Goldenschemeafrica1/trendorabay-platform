@@ -13,7 +13,7 @@ export const invalidateDirectoryCache = () => directoryCache.clear();
 // Fields the listing cards actually render; everything else stored as a
 // base64 data URL (legacy rows) is blanked in list responses to keep
 // payloads small. Single-entry responses keep the full capability object.
-const CARD_IMAGE_FIELDS = new Set(['logo', 'photo']);
+const CARD_IMAGE_FIELDS = new Set(['logo', 'photo', 'cover']);
 
 const stripInlineImages = (cap) => {
   if (!cap || typeof cap !== 'object') return cap;

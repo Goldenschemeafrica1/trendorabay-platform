@@ -145,10 +145,12 @@ const CreatorDetailPage = () => {
     <div className="creator-detail-page">
       {/* Page Hero */}
       <section className="page-hero">
-        <div className="wrap">
-          <span className="eyebrow">Creator Details</span>
-          <h1>Full Profiles &amp; Portfolios</h1>
-          <p>Select a creator to explore their complete profile — biography, skills, experience, selected work, services and ways to get in touch, all in one view.</p>
+        <div className="hero-grid">
+          <div>
+            <span className="eyebrow">Creator Details</span>
+            <h1>Full Profiles &amp; Portfolios</h1>
+            <p>Select a creator to explore their complete profile — biography, skills, experience, selected work, services and ways to get in touch, all in one view.</p>
+          </div>
           <HeroCollage />
         </div>
       </section>

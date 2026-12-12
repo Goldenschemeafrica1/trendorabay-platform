@@ -59,7 +59,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch((error) => {
+        .catch(() => {
           // Network failed, try to return cached response
           return caches.open(API_CACHE_NAME).then((cache) => {
             return cache.match(event.request).then((cachedResponse) => {
@@ -94,7 +94,7 @@ self.addEventListener('fetch', (event) => {
             }
             return networkResponse;
           })
-          .catch((error) => {
+          .catch(() => {
             // If network fails and we have a cached version, return it
             if (cachedResponse) {
               return cachedResponse;

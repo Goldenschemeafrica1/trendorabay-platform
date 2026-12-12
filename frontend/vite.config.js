@@ -13,8 +13,8 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         ws: true,
-        configure: (proxy, options) => {
-          proxy.on('proxyReq', (proxyReq, req, res) => {
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
             // Forward cookies from the browser to the backend
             if (req.headers.cookie) {
               proxyReq.setHeader('Cookie', req.headers.cookie);

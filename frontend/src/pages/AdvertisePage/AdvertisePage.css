@@ -722,13 +722,9 @@ body.dark-mode .advertise-page .pricing-toggle button.active .save {
   color: #111318;
 }
 
-body.dark-mode .advertise-page .campaign-ribbon {
-  color: #111318;
-}
-
 body.dark-mode .advertise-page .campaign.featured .campaign-cta,
 body.dark-mode .advertise-page .campaign.featured .campaign-cta:hover {
-  color: #111318;
+  color: #fff;
 }
 
 /* Campaign grid */
@@ -768,28 +764,6 @@ body.dark-mode .advertise-page .campaign.featured .campaign-cta:hover {
 .advertise-page .campaign.featured:hover {
   transform: translateY(-12px);
   box-shadow: 0 0 0 4px rgba(180, 71, 42, 0.12), var(--shadow-l);
-}
-
-/* Ribbon */
-.advertise-page .campaign-ribbon {
-  position: absolute;
-  z-index: 2;
-  top: -13px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--accent);
-  color: #fff;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 6px 14px;
-  border-radius: 999px;
-  white-space: nowrap;
-  box-shadow: 0 4px 14px -4px rgba(180, 71, 42, 0.5);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 
 /* Tier label */
@@ -1761,7 +1735,8 @@ body.dark-mode .advertise-page .cta .btn-outline:hover {
 .advertise-page .campaign-cta{padding:7px 12px;font-size:10.5px}
 .advertise-page .tier-name{font-size:12px}
 .advertise-page .tier-badge{font-size:8.5px;padding:3px 8px}
-.advertise-page .campaign-ribbon{font-size:8px;padding:3px 10px;top:-11px}
+
+
 .advertise-page .pricing-section{padding-top:22px;padding-bottom:22px}
 .advertise-page .pricing-section .section-head{margin-bottom:14px}
 .advertise-page #how{padding-top:22px;padding-bottom:22px}

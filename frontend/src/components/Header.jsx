@@ -10,7 +10,7 @@ import './Header.css';
 const navLinks = [
   { label: 'Latest', target: 'nl-latest' },
   { label: 'Communities', target: '/communities', isRoute: true },
-  { label: 'Pricing', target: '/pricing', isRoute: true },
+  { label: 'Pricing', target: '/subscribe', isRoute: true },
   { label: 'Magazines', target: 'nl-magazines' },
   { label: 'Marketplace', target: '/store', isRoute: true },
   { label: 'Business', target: '/business', isRoute: true },
