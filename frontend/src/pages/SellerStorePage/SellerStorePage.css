@@ -732,8 +732,8 @@ body.dark-mode .seller-store-page .about-section{background:transparent}
 
 
 .seller-store-page .featured-section{padding:24px 0 0}
-.seller-store-page .featured-img{min-height:220px}
-.seller-store-page .featured-body{padding:24px 26px;gap:10px}
+.seller-store-page .featured-img{min-height:100px}
+.seller-store-page .featured-body{padding:10px 20px;gap:4px}
 
 body.dark-mode .seller-store-page{
   --ink:#f7f7f5;--ink-soft:#9ca3af;--muted:#9ca3af;

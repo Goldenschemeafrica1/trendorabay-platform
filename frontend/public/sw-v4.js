@@ -30,7 +30,6 @@ self.addEventListener('message', (event) => {
 // Fetch event - network first for navigations, cache first for assets
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') {
-    event.respondWith(fetch(event.request));
     return;
   }
 
@@ -40,7 +39,6 @@ self.addEventListener('fetch', (event) => {
       url.hostname.includes('google-analytics.com') ||
       url.hostname.includes('googletagmanager.com') ||
       url.hostname.includes('googlesyndication.com')) {
-    event.respondWith(fetch(event.request));
     return;
   }
 

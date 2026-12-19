@@ -138,7 +138,8 @@ const CommunityPage = () => {
       // Get user ID from localStorage
       const userStr = localStorage.getItem('trendorabay-user');
       if (!userStr) {
-        alert('Please log in to join communities');
+        localStorage.setItem('redirectAfterLogin', window.location.pathname);
+        navigate('/login');
         return;
       }
       const user = JSON.parse(userStr);
@@ -369,7 +370,7 @@ const CommunityPage = () => {
                 const name = discussion.first_name ? `${discussion.first_name} ${discussion.last_name || ''}` : discussion.username;
                 const initial = (discussion.first_name || discussion.username || 'U').substring(0, 2).toUpperCase();
                 return (
-                  <article key={discussion.id} className="discussion-card" style={{cursor: 'pointer'}} onClick={() => navigate(`/communities/${discussion.community_id}`)}>
+                  <article key={discussion.id} className="discussion-card" style={{cursor: 'pointer'}} onClick={() => navigate(`/community/${discussion.community_id}`)}>
                     <div className="disc-top">
                       {discussion.profile_image ? (
                         <img src={discussion.profile_image} alt="" className="av av-img" style={{width: 36, height: 36, borderRadius: '50%', objectFit: 'cover'}} />

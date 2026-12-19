@@ -8,8 +8,21 @@ import { isImageDataUrl, uploadDataUrlToCMS } from '../utils/uploadToCMS.js';
 
 const LISTING_FIELDS = `
   id, user_id, title, description, listing_type, category, location,
-  price, sale_price, currency, image_url, status, showcase, views, created_at, updated_at
+  price, sale_price, currency, image_url, image_urls, audio_url, status, showcase, views, created_at, updated_at
 `;
+
+// Accepts an array (or JSON string) of image URLs and returns a JSON string
+// for the image_urls column. Returns null for empty input.
+const normalizeImageUrls = (value) => {
+  if (value === undefined || value === null || value === '') return null;
+  let arr = value;
+  if (typeof value === 'string') {
+    try { arr = JSON.parse(value); } catch { arr = [value]; }
+  }
+  if (!Array.isArray(arr)) arr = [arr];
+  const cleaned = arr.filter((u) => typeof u === 'string' && u.trim());
+  return cleaned.length ? JSON.stringify(cleaned) : null;
+};
 
 // Deterministic, unique, SEO-friendly slug for a listing.
 // Format: <title-slug>-<id> so URLs stay unique even with duplicate titles
@@ -88,7 +101,7 @@ export const getPublicListingBySlugOrId = async (param) => {
 
   const [rows] = await pool.query(
     `SELECT l.id, l.user_id, l.title, l.description, l.listing_type, l.category, l.location,
-            l.price, l.sale_price, l.currency, l.image_url, l.status, l.showcase, l.views,
+            l.price, l.sale_price, l.currency, l.image_url, l.image_urls, l.audio_url, l.status, l.showcase, l.views,
             l.created_at, l.updated_at,
             COALESCE(s.name, u.username) AS seller,
             COALESCE(s.seller_type, 'creator') AS seller_type,
@@ -125,17 +138,23 @@ export const createListing = async (userId, data) => {
     salePrice,
     currency = 'KES',
     imageUrl,
+    imageUrls,
+    audioUrl,
     status = 'draft',
     showcase = 0
   } = data;
+
+  const imageUrlsJson = normalizeImageUrls(imageUrls);
+  const imageUrlsArr = imageUrlsJson ? JSON.parse(imageUrlsJson) : [];
+  const coverUrl = imageUrl || imageUrlsArr[0] || null;
 
   // New listings always go through admin review — only 'draft' stays unpublished
   const finalStatus = status === 'draft' ? 'draft' : 'pending';
 
   const [result] = await pool.query(
     `INSERT INTO listings
-      (user_id, title, description, listing_type, category, location, price, sale_price, currency, image_url, status, showcase)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (user_id, title, description, listing_type, category, location, price, sale_price, currency, image_url, image_urls, audio_url, status, showcase)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       title,
@@ -146,7 +165,9 @@ export const createListing = async (userId, data) => {
       price,
       salePrice ?? null,
       currency,
-      imageUrl || null,
+      coverUrl,
+      imageUrlsJson,
+      audioUrl || null,
       finalStatus,
       showcase ? 1 : 0
     ]
@@ -177,12 +198,23 @@ export const updateListing = async (id, userId, data) => {
     salePrice: 'sale_price',
     currency: 'currency',
     imageUrl: 'image_url',
+    audioUrl: 'audio_url',
     status: 'status',
     showcase: 'showcase'
   };
 
   const sets = [];
   const params = [];
+
+  if (data.imageUrls !== undefined) {
+    const arr = normalizeImageUrls(data.imageUrls);
+    sets.push('image_urls = ?');
+    params.push(arr);
+    if (data.imageUrl === undefined) {
+      sets.push('image_url = ?');
+      params.push(arr ? JSON.parse(arr)[0] : null);
+    }
+  }
 
   for (const [key, column] of Object.entries(fieldMap)) {
     if (key === 'status') continue; // handled below with moderation rules
@@ -195,7 +227,7 @@ export const updateListing = async (id, userId, data) => {
   // Moderation: sellers can't self-publish, and editing a live listing
   // sends it back for admin review
   const LIVE_STATUSES = ['published', 'promoted'];
-  const CONTENT_FIELDS = ['title', 'description', 'listingType', 'category', 'location', 'price', 'salePrice', 'currency', 'imageUrl'];
+  const CONTENT_FIELDS = ['title', 'description', 'listingType', 'category', 'location', 'price', 'salePrice', 'currency', 'imageUrl', 'imageUrls', 'audioUrl'];
   const contentChanged = CONTENT_FIELDS.some(k => data[k] !== undefined);
 
   let newStatus;

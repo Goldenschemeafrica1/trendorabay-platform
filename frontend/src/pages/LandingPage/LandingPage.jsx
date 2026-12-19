@@ -1,6 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import AdBanner from '../../components/ads/AdBanner';
@@ -141,7 +140,6 @@ const partners = [
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { user } = useSelector(state => state.auth);
   const [email, setEmail] = useState('');
   const [latestStories, setLatestStories] = useState([]);
   const [magazines, setMagazines] = useState([]);
@@ -348,15 +346,7 @@ const LandingPage = () => {
   };
 
   const handleCommunityClick = () => {
-    if (user?.id) {
-      // User is logged in, navigate to communities page
-      navigate('/communities');
-    } else {
-      // User is not logged in, show message and redirect to login page
-      toast.error('You must login to access communities');
-      localStorage.setItem('redirectAfterLogin', '/communities');
-      navigate('/login');
-    }
+    navigate('/communities');
   };
 
   const handlePlayPodcast = async (podcast) => {

@@ -1,21 +1,10 @@
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { toast } from 'react-toastify';
 
 const CommunityCard = () => {
   const navigate = useNavigate();
-  const { user } = useSelector(state => state.auth);
 
   const handleJoinClick = () => {
-    if (user?.id) {
-      // User is logged in, navigate to communities page
-      navigate('/communities');
-    } else {
-      // User is not logged in, show message and redirect to login page
-      toast.error('You must login to access communities');
-      localStorage.setItem('redirectAfterLogin', '/communities');
-      navigate('/login');
-    }
+    navigate('/communities');
   };
 
   return (

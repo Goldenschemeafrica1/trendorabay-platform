@@ -392,3 +392,7 @@
 }body.dark-mode .community-page .detail-sidebar {
   background:#1f2937;
 }.community-page .hero h1 {font-size:clamp(20px,3vw,32px)}
+body.dark-mode .community-page .community-tile-meta .join-btn {background:#f7f7f5;color:#111318}
+body.dark-mode .community-page .community-tile-meta .join-btn:hover {background:#e5e7eb}
+body.dark-mode .community-page .btn-solid {background:#f7f7f5;color:#111318;border-color:#f7f7f5}
+body.dark-mode .community-page .btn-solid:hover {background:#e5e7eb}

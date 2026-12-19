@@ -364,7 +364,7 @@ const PodcastPage = () => {
         <section className="hero">
           <div className="hero-grid">
             <div>
-              <div className="eyebrow">Trendorabay Podcasts</div>
+              <div className="eyebrow">million in one podcast</div>
               <h1>Conversations that <em>move</em> ideas forward.</h1>
               <p>Discover conversations with entrepreneurs, innovators, creators and people shaping Africa's future.</p>
               <div className="hero-cta">

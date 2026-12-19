@@ -13,6 +13,19 @@ const formatPrice = (price, currency = 'KES') => {
   return `${currency} ${num.toLocaleString('en-KE')}`;
 };
 
+const parseImageList = (imageUrls, imageUrl) => {
+  if (Array.isArray(imageUrls) && imageUrls.length) return imageUrls;
+  if (typeof imageUrls === 'string' && imageUrls) {
+    try {
+      const parsed = JSON.parse(imageUrls);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch {
+      return [imageUrls];
+    }
+  }
+  return imageUrl ? [imageUrl] : [];
+};
+
 const ProductDetailPage = ({ kind = 'listing' }) => {
   const params = useParams();
   const { addToCart, openCartDrawer } = useCart();
@@ -20,6 +33,7 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState('');
+  const [imgIndex, setImgIndex] = useState(0);
 
   const param = kind === 'merch' ? params.id : params.slug;
 
@@ -63,6 +77,8 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
               name: data.title,
               description: data.description,
               image: data.image_url,
+              images: parseImageList(data.image_urls, data.image_url),
+              audio: data.audio_url,
               price: data.sale_price ?? data.price,
               originalPrice: data.sale_price ? data.price : null,
               currency: data.currency || 'KES',
@@ -91,12 +107,17 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
     return () => { cancelled = true; };
   }, [param, kind]);
 
+  useEffect(() => {
+    setImgIndex(0);
+  }, [product?.id]);
+
   const canonicalPath = useMemo(() => {
     if (!product) return kind === 'merch' ? `/merch/${param}` : `/product/${param}`;
     return kind === 'merch' ? `/merch/${product.id}` : `/product/${product.slug}`;
   }, [product, kind, param]);
 
-  const imageUrl = absoluteUrl(product?.image);
+  const galleryImages = product?.images?.length ? product.images : (product?.image ? [product.image] : []);
+  const imageUrl = absoluteUrl(galleryImages[imgIndex] || product?.image);
   const price = product ? formatPrice(product.price, product.currency) : null;
   const originalPrice = product?.originalPrice != null ? formatPrice(product.originalPrice, product.currency) : null;
   const inStock = product ? (product.kind === 'merch' ? (product.stock ?? 0) > 0 : true) : false;
@@ -213,6 +234,20 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
             ) : (
               <div className="pdp-no-image">No image</div>
             )}
+            {galleryImages.length > 1 && (
+              <div className="pdp-thumbs">
+                {galleryImages.map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    className={`pdp-thumb ${i === imgIndex ? 'active' : ''}`}
+                    onClick={() => setImgIndex(i)}
+                  >
+                    <img src={absoluteUrl(src)} alt={`${product.name} ${i + 1}`} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="pdp-info">
@@ -234,6 +269,13 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
                 {product.showcase ? 'Enquire' : inStock ? 'In stock' : 'Out of stock'}
               </span>
             </div>
+
+            {product.audio && (
+              <div className="pdp-audio">
+                <span className="pdp-audio-label">Audio preview</span>
+                <audio src={product.audio} controls preload="metadata" />
+              </div>
+            )}
 
             {product.description && (
               <div className="pdp-description">{product.description}</div>

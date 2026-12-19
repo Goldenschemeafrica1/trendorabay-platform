@@ -114,10 +114,21 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
+      const hadSession = !!(
+        localStorage.getItem('trendorabay-user') ||
+        localStorage.getItem('authToken') ||
+        localStorage.getItem('user')
+      );
+
       // Token is in httpOnly cookie, clear user data and redirect to login
       localStorage.removeItem('user');
-      
-      if (window.location.pathname !== '/login') {
+      localStorage.removeItem('trendorabay-user');
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('joinedCommunities');
+
+      // Only bounce to login if the user actually had a session —
+      // guests hitting a 401 endpoint should not be redirected
+      if (hadSession && window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }

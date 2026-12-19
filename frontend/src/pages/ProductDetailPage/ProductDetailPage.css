@@ -1,6 +1,6 @@
 .pdp-page {
   min-height: 60vh;
-  padding: 32px 0 64px;
+  padding: 96px 0 64px;
   background: var(--bg, #fafafa);
 }
 
@@ -38,12 +38,49 @@
   }
 }
 
-.pdp-media img {
+.pdp-media > img {
   width: 100%;
   border-radius: 16px;
-  object-fit: cover;
+  object-fit: contain;
   aspect-ratio: 1;
+  background: #f0efec;
+  display: block;
+}
+
+.pdp-thumbs {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.pdp-thumb {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
   background: #eee;
+}
+
+.pdp-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #f0efec;
+  display: block;
+}
+
+.pdp-thumb.active {
+  border-color: var(--accent, #b4472a);
+}
+
+.pdp-thumb:hover {
+  border-color: #ccc;
 }
 
 .pdp-no-image {
@@ -112,6 +149,26 @@
 .pdp-stock.out {
   background: #fdeaea;
   color: #b3261e;
+}
+
+.pdp-audio {
+  margin-bottom: 20px;
+}
+
+.pdp-audio-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #888;
+  margin-bottom: 8px;
+}
+
+.pdp-audio audio {
+  width: 100%;
+  max-width: 420px;
+  height: 40px;
 }
 
 .pdp-description {

@@ -4,7 +4,7 @@ import path from 'path';
 import pool from '../config/database.js';
 import auth from '../middleware/auth.js';
 import { uploadToCMS } from '../utils/uploadToCMS.js';
-import { withAbsoluteMediaUrls } from '../utils/mediaUrl.js';
+import { withAbsoluteMediaUrls, toAbsoluteMediaUrl } from '../utils/mediaUrl.js';
 import {
   getUserListings,
   getListingById,
@@ -34,8 +34,30 @@ const imageUpload = multer({
   }
 });
 
-const withAbsoluteMedia = (row, req) =>
-  withAbsoluteMediaUrls(row, req, ['image_url', 'seller_logo']);
+const audioUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    if (/^audio\//.test(file.mimetype)) {
+      return cb(null, true);
+    }
+    cb(new Error('Only audio files are allowed'));
+  }
+});
+
+const withAbsoluteMedia = (row, req) => {
+  const out = withAbsoluteMediaUrls(row, req, ['image_url', 'audio_url', 'seller_logo']);
+  let urls = out.image_urls;
+  if (typeof urls === 'string') {
+    try { urls = JSON.parse(urls); } catch { urls = null; }
+  }
+  if (Array.isArray(urls)) {
+    out.image_urls = JSON.stringify(urls.map((u) => toAbsoluteMediaUrl(u, req)));
+  }
+  return out;
+};
 
 // Get current user's listings (with optional filters)
 router.get('/mine', auth, async (req, res, next) => {
@@ -55,7 +77,7 @@ router.get('/', async (req, res, next) => {
 
     let query = `
       SELECT l.id, l.title, l.description, l.listing_type, l.category, l.location,
-             l.price, l.sale_price, l.currency, l.image_url, l.status, l.showcase, l.views, l.created_at,
+             l.price, l.sale_price, l.currency, l.image_url, l.image_urls, l.audio_url, l.status, l.showcase, l.views, l.created_at,
              COALESCE(s.name, u.username) AS seller,
              COALESCE(s.seller_type, 'creator') AS seller_type,
              s.slug AS store_slug,
@@ -154,15 +176,48 @@ router.get('/:id', auth, async (req, res, next) => {
   }
 });
 
-// Upload a listing image, returns the hosted URL
-router.post('/upload-image', auth, imageUpload.single('image'), async (req, res, next) => {
+// Upload listing image(s), returns the hosted URL(s).
+// Accepts either a single 'image' file or up to 10 'images' files.
+router.post('/upload-image', auth, imageUpload.fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'images', maxCount: 10 }
+]), async (req, res, next) => {
   try {
-    if (!req.file) {
+    const files = [...(req.files?.image || []), ...(req.files?.images || [])];
+    if (!files.length) {
       return res.status(400).json({ success: false, error: 'No image file provided' });
     }
 
+    const urls = [];
+    for (const file of files) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const filename = 'listing-' + uniqueSuffix + path.extname(file.originalname);
+      urls.push(await uploadToCMS(file, filename, 'listings'));
+    }
+
+    res.json({ success: true, data: { url: urls[0], urls } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Upload a listing audio file (e.g. producer beats), returns the hosted URL
+router.post('/upload-audio', auth, (req, res, next) => {
+  audioUpload.single('audio')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ success: false, error: 'File too large — maximum size is 50MB' });
+    }
+    return res.status(400).json({ success: false, error: err.message || 'Upload failed' });
+  });
+}, async (req, res, next) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, error: 'No audio file provided' });
+    }
+
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const filename = 'listing-' + uniqueSuffix + path.extname(req.file.originalname);
+    const filename = 'listing-audio-' + uniqueSuffix + path.extname(req.file.originalname);
     const url = await uploadToCMS(req.file, filename, 'listings');
 
     res.json({ success: true, data: { url } });

@@ -191,6 +191,7 @@ const CommunityDetailPage = () => {
   const [mediaFiles, setMediaFiles] = useState([]);
   const [pollOptions, setPollOptions] = useState(['', '']);
   const [posting, setPosting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const mediaPreviews = useMemo(() => mediaFiles.map(f => URL.createObjectURL(f)), [mediaFiles]);
   useEffect(() => () => mediaPreviews.forEach(u => URL.revokeObjectURL(u)), [mediaPreviews]);
   const [postMenuOpen, setPostMenuOpen] = useState(null);
@@ -390,20 +391,27 @@ const CommunityDetailPage = () => {
       if (!content || opts.length < 2) { toast.error('Poll needs a question and at least 2 options'); return; }
     }
     setPosting(true);
+    setUploadProgress(0);
     try {
       let mediaUrl = null;
       if (isMedia && mediaFiles.length) {
         const prepared = postModal === 'image'
           ? await Promise.all(mediaFiles.map(compressImageFile))
           : mediaFiles;
-        const urls = await Promise.all(prepared.map(async (f) => {
+        const urls = [];
+        for (const f of prepared) {
           const fd = new FormData();
           fd.append('media', f);
           const up = await api.post('/community-posts/upload', fd, {
-            headers: { 'Content-Type': 'multipart/form-data' }
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 300000,
+            onUploadProgress: (e) => {
+              if (e.total) setUploadProgress(Math.round((e.loaded / e.total) * 100));
+            }
           });
-          return up.data.data.url;
-        }));
+          urls.push(up.data.data.url);
+        }
+        setUploadProgress(0);
         mediaUrl = postModal === 'image' && urls.length > 1 ? JSON.stringify(urls) : urls[0];
       }
       const pollData = postModal === 'poll'
@@ -424,6 +432,7 @@ const CommunityDetailPage = () => {
       toast.error(e.response?.data?.error || 'Failed to create post');
     } finally {
       setPosting(false);
+      setUploadProgress(0);
     }
   };
 
@@ -680,7 +689,8 @@ const CommunityDetailPage = () => {
       // Get user ID from localStorage
       const userStr = localStorage.getItem('trendorabay-user');
       if (!userStr) {
-        alert('Please log in to join communities');
+        localStorage.setItem('redirectAfterLogin', window.location.pathname);
+        navigate('/login');
         return;
       }
       const user = JSON.parse(userStr);
@@ -1227,12 +1237,7 @@ const CommunityDetailPage = () => {
                   {member.first_name ? member.first_name.substring(0, 2).toUpperCase() : member.username.substring(0, 2).toUpperCase()}
                 </div>
                 <div className="member-name">{member.first_name ? `${member.first_name} ${member.last_name || ''}` : member.username}</div>
-                <div className="member-role">{member.role || 'Member'}</div>
-                <span className="member-tag member">{member.role || 'Member'}</span>
-                <div className="member-stats">
-                  <div><strong>12</strong> posts</div>
-                  <div><strong>45</strong> replies</div>
-                </div>
+                {member.role && <div className="member-role">{member.role}</div>}
               </div>
             )) : (
               <p style={{color: 'var(--muted)'}}>No members yet</p>
@@ -1358,7 +1363,7 @@ const CommunityDetailPage = () => {
               onClick={submitPost}
               disabled={posting || (!postText.trim() && !mediaFiles.length && postModal !== 'poll')}
             >
-              {posting ? 'Posting…' : 'Post'}
+              {posting ? (uploadProgress > 0 ? `Uploading… ${uploadProgress}%` : 'Posting…') : 'Post'}
             </button>
           </div>
         </div>

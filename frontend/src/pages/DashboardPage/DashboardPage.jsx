@@ -1232,6 +1232,19 @@ const LISTING_STATUS_LABELS = {
   archived: 'Archived'
 };
 
+const parseListingImages = (imageUrls, imageUrl) => {
+  if (Array.isArray(imageUrls) && imageUrls.length) return imageUrls;
+  if (typeof imageUrls === 'string' && imageUrls) {
+    try {
+      const parsed = JSON.parse(imageUrls);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    } catch {
+      return [imageUrls];
+    }
+  }
+  return imageUrl ? [imageUrl] : [];
+};
+
 const emptyListingForm = {
   title: '',
   listingType: 'product',
@@ -1239,7 +1252,8 @@ const emptyListingForm = {
   location: '',
   price: '',
   salePrice: '',
-  imageUrl: '',
+  imageUrls: [],
+  audioUrl: '',
   description: '',
   status: 'pending',
   showcase: false
@@ -1296,7 +1310,8 @@ const ListingsPanel = ({ forceFormOpen = false }) => {
       location: listing.location || '',
       price: listing.price ?? '',
       salePrice: listing.sale_price ?? '',
-      imageUrl: listing.image_url || '',
+      imageUrls: parseListingImages(listing.image_urls, listing.image_url),
+      audioUrl: listing.audio_url || '',
       description: listing.description || '',
       status: listing.status || 'draft',
       showcase: !!listing.showcase
@@ -1309,7 +1324,33 @@ const ListingsPanel = ({ forceFormOpen = false }) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handleImageSelect = async (e) => {
+  const handleImagesSelect = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    setUploading(true);
+    setMessage('');
+    try {
+      const res = await listingService.uploadImages(files);
+      if (res.success) {
+        const urls = res.data.urls || [res.data.url];
+        setForm((prev) => ({
+          ...prev,
+          imageUrls: [...prev.imageUrls, ...urls.filter((u) => u && !prev.imageUrls.includes(u))]
+        }));
+      } else {
+        setMessage('Image upload failed.');
+      }
+    } catch (error) {
+      console.error('Failed to upload images:', error);
+      setMessage(error.response?.data?.error || 'Image upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleAudioSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -1317,15 +1358,15 @@ const ListingsPanel = ({ forceFormOpen = false }) => {
     setUploading(true);
     setMessage('');
     try {
-      const res = await listingService.uploadImage(file);
+      const res = await listingService.uploadAudio(file);
       if (res.success) {
-        setForm((prev) => ({ ...prev, imageUrl: res.data.url }));
+        setForm((prev) => ({ ...prev, audioUrl: res.data.url }));
       } else {
-        setMessage('Image upload failed.');
+        setMessage('Audio upload failed.');
       }
     } catch (error) {
-      console.error('Failed to upload image:', error);
-      setMessage(error.response?.data?.error || 'Image upload failed.');
+      console.error('Failed to upload audio:', error);
+      setMessage(error.response?.data?.error || 'Audio upload failed.');
     } finally {
       setUploading(false);
     }
@@ -1345,7 +1386,9 @@ const ListingsPanel = ({ forceFormOpen = false }) => {
       location: form.location || null,
       price: form.showcase ? 0 : (form.price === '' ? 0 : Number(form.price)),
       salePrice: form.showcase ? null : (form.salePrice === '' ? null : Number(form.salePrice)),
-      imageUrl: form.imageUrl || null,
+      imageUrl: form.imageUrls[0] || null,
+      imageUrls: form.imageUrls,
+      audioUrl: form.audioUrl || null,
       description: form.description || null,
       status: form.status,
       showcase: form.showcase ? 1 : 0
@@ -1481,25 +1524,68 @@ const ListingsPanel = ({ forceFormOpen = false }) => {
                 <span className="hint">For portfolio pieces — visitors see an Enquire button instead of price and Buy Now.</span>
               </div>
               <div className="field full">
-                <label>Image</label>
+                <label>Images <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(first image is the cover — up to 10)</span></label>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+                  {form.imageUrls.map((url, i) => (
+                    <div key={url} style={{ position: 'relative' }}>
+                      <img
+                        src={url}
+                        alt={`Listing ${i + 1}`}
+                        style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px', border: i === 0 ? '2px solid var(--accent)' : '1px solid var(--line-soft)', display: 'block' }}
+                      />
+                      {i === 0 && (
+                        <span style={{ position: 'absolute', bottom: '2px', left: '2px', fontSize: '9px', fontWeight: 700, background: 'var(--accent)', color: '#fff', padding: '1px 5px', borderRadius: '4px' }}>Cover</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, imageUrls: prev.imageUrls.filter((_, j) => j !== i) }))}
+                        style={{ position: 'absolute', top: '-6px', right: '-6px', width: '18px', height: '18px', borderRadius: '50%', border: 'none', background: '#d32f2f', color: '#fff', fontSize: '11px', lineHeight: 1, cursor: 'pointer' }}
+                        aria-label="Remove image"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {form.imageUrls.length < 10 && (
+                    <label className="btn btn-outline btn-sm" style={{ cursor: uploading ? 'wait' : 'pointer', margin: 0, alignSelf: 'center' }}>
+                      {uploading ? 'Uploading...' : form.imageUrls.length ? 'Add Images' : 'Choose Images'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleImagesSelect}
+                        style={{ display: 'none' }}
+                        disabled={uploading}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+              <div className="field full">
+                <label>Audio <span style={{ fontWeight: 400, color: 'var(--muted)' }}>(optional — e.g. producer beats, instrumentals)</span></label>
                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  {form.imageUrl && (
-                    <img
-                      src={form.imageUrl}
-                      alt="Listing"
-                      style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--line-soft)' }}
-                    />
+                  {form.audioUrl && (
+                    <audio src={form.audioUrl} controls style={{ height: '36px', maxWidth: '280px' }} />
                   )}
                   <label className="btn btn-outline btn-sm" style={{ cursor: uploading ? 'wait' : 'pointer', margin: 0 }}>
-                    {uploading ? 'Uploading...' : form.imageUrl ? 'Change Image' : 'Choose Image'}
+                    {uploading ? 'Uploading...' : form.audioUrl ? 'Change Audio' : 'Choose Audio'}
                     <input
                       type="file"
-                      accept="image/*"
-                      onChange={handleImageSelect}
+                      accept="audio/*"
+                      onChange={handleAudioSelect}
                       style={{ display: 'none' }}
                       disabled={uploading}
                     />
                   </label>
+                  {form.audioUrl && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setForm((prev) => ({ ...prev, audioUrl: '' }))}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               </div>
               <div className="field full">
