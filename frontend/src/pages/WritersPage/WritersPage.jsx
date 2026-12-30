@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Users, Banknote, PenTool, BadgeCheck, Globe2, Sparkles,
+  Users, PenTool, BadgeCheck, Globe2,
   Palette, Briefcase, Compass, BookOpen, Cpu, Leaf,
   CheckCircle2, Mail, Clock, MapPin, Send, Check, Plus,
   ArrowRight, AlertCircle, Info
@@ -11,11 +11,9 @@ import './WritersPage.css';
 
 const WHY = [
   { icon: Users, title: 'Reach a real audience', text: "Your work reaches 18,000+ engaged readers across 14 African countries — people who care about culture, business and craft." },
-  { icon: Banknote, title: 'Get paid fairly', text: 'Transparent per-piece rates, paid within 14 days of publication. No exposure-only offers, no unpaid trials.' },
   { icon: PenTool, title: 'Work with real editors', text: "Every piece goes through a proper edit. You'll get structural and line-level feedback before it publishes." },
   { icon: BadgeCheck, title: 'Build your byline', text: 'Full author bio, headshot and links to your social profiles on every piece you publish with us.' },
   { icon: Globe2, title: 'Flexible and remote', text: 'Write from anywhere. Pitch whenever. We care about the quality of your ideas, not your time zone.' },
-  { icon: Sparkles, title: 'Grow with us', text: 'Regular contributors get first-look at commissions, higher rates and invitations to editorial planning.' },
 ];
 
 const TOPICS = [
@@ -33,7 +31,7 @@ const STEPS = [
   { num: '01', title: 'Apply to write', text: "Fill in the form below. Tell us about yourself, your background and what you'd bring to the platform." },
   { num: '02', title: 'We respond', text: "You'll hear back within 5 working days. Approved writers get access to pitch specific stories." },
   { num: '03', title: 'Write & edit', text: "File your draft and work with our editor through revisions. We don't rush this stage." },
-  { num: '04', title: 'Publish & get paid', text: 'Your piece goes live and payment lands within 14 days. You keep your byline.' },
+  { num: '04', title: 'Publish', text: 'Your piece goes live with your full byline.' },
 ];
 
 const FAQS = [
@@ -153,7 +151,7 @@ const WritersPage = () => {
           <div>
             <span className="eyebrow">Write for Trendorabay</span>
             <h1>Tell the stories <em>Africa needs to hear.</em></h1>
-            <p>Pitch your ideas to Africa's first digital magazine with street vibe. Work with real editors, reach a real audience across the continent, and get paid fairly for your work.</p>
+            <p>Pitch your ideas to Africa's first digital magazine with street vibe. Work with real editors and reach a real audience across the continent.</p>
             <div className="hero-cta">
               <a href="#apply" className="dark-btn">Apply to write</a>
               <a href="#topics" className="light-btn">What we publish</a>
@@ -174,7 +172,7 @@ const WritersPage = () => {
           <div className="section-head reveal">
             <span className="eyebrow">Why write for us</span>
             <h2>A home for serious African storytelling.</h2>
-            <p>We're not a content mill. We work closely with every contributor, pay fairly, and give your work the platform and audience it deserves.</p>
+            <p>We're not a content mill. We work closely with every contributor and give your work the platform and audience it deserves.</p>
           </div>
           <div className="why-grid">
             {WHY.map((c) => (
@@ -242,13 +240,12 @@ const WritersPage = () => {
               <div className="pitch-bullets">
                 <div className="pitch-bullet"><CheckCircle2 /><span>Every application is read by a real editor</span></div>
                 <div className="pitch-bullet"><CheckCircle2 /><span>Response within 5 working days</span></div>
-                <div className="pitch-bullet"><CheckCircle2 /><span>Paid on publication — no unpaid trials</span></div>
                 <div className="pitch-bullet"><CheckCircle2 /><span>Approved writers can pitch story ideas directly</span></div>
               </div>
               <div className="pitch-meta">
-                <div className="pitch-meta-row"><Mail /><a href="mailto:editorial@trendorabay.com">editorial@trendorabay.com</a></div>
+                <div className="pitch-meta-row"><Mail /><a href="mailto:trendorabay@trendorabay.com">trendorabay@trendorabay.com</a></div>
                 <div className="pitch-meta-row"><Clock />We respond within 5 working days</div>
-                <div className="pitch-meta-row"><MapPin />Mombasa, Kenya · Mon–Fri, 9am–6pm EAT</div>
+                <div className="pitch-meta-row"><MapPin />Ruiru, Kenya</div>
               </div>
             </div>
 
@@ -438,7 +435,7 @@ const WritersPage = () => {
             </div>
             <div className="cta-actions">
               <a href="#apply" className="btn btn-accent btn-lg">Apply to write <ArrowRight /></a>
-              <a href="mailto:editorial@trendorabay.com" className="btn btn-outline btn-lg">Email the editors</a>
+              <a href="mailto:trendorabay@trendorabay.com" className="btn btn-outline btn-lg">Email the editors</a>
             </div>
           </div>
         </div>
