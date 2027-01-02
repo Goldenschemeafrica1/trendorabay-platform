@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import './EventsPage.css';
 
 const EventsPage = () => {
@@ -307,7 +308,7 @@ const EventsPage = () => {
                     <div className="opp-org">🏢 {opp.org}</div>
                     <p className="opp-desc">{opp.description}</p>
                     <div className="opp-details">
-                      <span>📍 <strong>{opp.regionLabel}</strong></span>
+                      <span><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> <strong>{opp.regionLabel}</strong></span>
                       <span>💰 <strong>{opp.funding}</strong></span>
                       <span>🎯 <strong>{opp.who}</strong></span>
                     </div>

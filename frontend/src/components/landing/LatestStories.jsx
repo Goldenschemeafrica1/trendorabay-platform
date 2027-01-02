@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 
 const LatestStories = ({ stories }) => {
   return (
@@ -29,7 +30,7 @@ const LatestStories = ({ stories }) => {
               <div className="nl-card-body">
                 <div className="nl-card-tags">
                   <span className="nl-tag">{story.tag}</span>
-                  {story.country && <span className="nl-country">📍 {story.country}</span>}
+                  {story.country && <span className="nl-country"><MapPin size={10} /> {story.country}</span>}
                 </div>
                 <h3>{story.title}</h3>
                 <p>{story.excerpt}</p>

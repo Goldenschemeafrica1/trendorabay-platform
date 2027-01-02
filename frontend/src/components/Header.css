@@ -45,6 +45,12 @@
   display: block;
 }
 
+.nl-logo .nl-logo-img {
+  width: auto;
+  height: 32px;
+  object-fit: contain;
+}
+
 .nl-navlinks {
   display: flex;
   gap: 18px;
@@ -542,8 +548,9 @@ body.dark-mode .nl-menubtn {
     height: 50px;
   }
 
-  .nl-logo img {
-    height: 46px;
+  .nl-logo img,
+  .nl-logo .nl-logo-img {
+    height: 28px;
   }
 
   .nl-actions .nl-iconbtn {

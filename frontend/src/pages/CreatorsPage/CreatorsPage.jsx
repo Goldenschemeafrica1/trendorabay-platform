@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import api from '../../services/api';
 import CreatorsPageSkeleton from './CreatorCardSkeleton';
 import './CreatorsPage.css';
@@ -319,7 +320,7 @@ const CreatorsPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Creator" /></div>
+            <div className="tile ta"><img src="/smokies.png" alt="Creator" /></div>
             <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Art" /></div>
             <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Design" /></div>
           </div>
@@ -516,7 +517,7 @@ const CreatorsPage = () => {
                       {creator.verified && <span className="v">✓</span>}
                     </div>
                     <div className="ccard-role">{creator.title}</div>
-                    <div className="ccard-loc">📍 {creator.location}</div>
+                    <div className="ccard-loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {creator.location}</div>
                   </div>
                 </div>
                 <div className="ccard-status-row">

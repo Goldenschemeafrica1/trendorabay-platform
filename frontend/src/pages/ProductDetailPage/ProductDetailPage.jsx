@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import { useCart } from '../../store/hooks/useCart';
 import api from '../../services/api';
 import listingService from '../../services/listingService';
@@ -282,7 +283,7 @@ const ProductDetailPage = ({ kind = 'listing' }) => {
             )}
 
             <div className="pdp-meta">
-              {product.location && <span>📍 {product.location}</span>}
+              {product.location && <span><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {product.location}</span>}
               {product.listingType === 'service' && <span>🛠 Service</span>}
               {product.brand && product.kind === 'merch' && <span>🏷 {product.brand}</span>}
             </div>

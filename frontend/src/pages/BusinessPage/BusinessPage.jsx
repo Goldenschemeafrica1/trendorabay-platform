@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import api from '../../services/api';
 import BusinessPageSkeleton, { StoreCardSkeleton } from './BusinessPageSkeleton';
 import './BusinessPage.css';
@@ -155,7 +156,7 @@ const BusinessPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile ta"><img src="/smokies.png" alt="African fashion" /></div>
             <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
             <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>
@@ -190,7 +191,7 @@ const BusinessPage = () => {
                       {biz.verified && <span className="tick">✓</span>}
                     </div>
                     <div className="bcard-cat">{biz.category}</div>
-                    <div className="bcard-loc">📍 {biz.location}</div>
+                    <div className="bcard-loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {biz.location}</div>
                   </div>
                 </div>
                 <div className="bcard-badges">
@@ -282,7 +283,7 @@ const BusinessPage = () => {
                       {biz.verified && <span className="tick">✓</span>}
                     </div>
                     <div className="bcard-cat">{biz.category}</div>
-                    <div className="bcard-loc">📍 {biz.location}</div>
+                    <div className="bcard-loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {biz.location}</div>
                   </div>
                 </div>
                 <div className="bcard-badges">
@@ -359,7 +360,7 @@ const BusinessPage = () => {
                       {store.verified && <span className="tick">✓</span>}
                     </div>
                     <div className="store-cat">{store.category}</div>
-                    <div className="store-loc">📍 {store.location}</div>
+                    <div className="store-loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {store.location}</div>
                   </div>
                 </div>
                 <p className="store-tagline">{store.tagline}</p>

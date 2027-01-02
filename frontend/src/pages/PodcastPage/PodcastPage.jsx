@@ -377,7 +377,7 @@ const PodcastPage = () => {
               </div>
             </div>
             <div className="hero-art">
-              <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Podcast cover" /></div>
+              <div className="tile ta"><img src="/smokies.png" alt="Podcast cover" /></div>
               <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Podcast host" /></div>
               <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Podcast studio" /></div>
             </div>

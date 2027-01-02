@@ -6,7 +6,7 @@ const MustReadSection = ({ mustReadFeatures }) => {
     <section id="nl-business" className="nl-section nl-two-col">
       <div>
         <div className="nl-section-head">
-          <h2>✦ Must Read</h2>
+          <h2>✦ Global Stories</h2>
           <Link to="/stories">EXPLORE →</Link>
         </div>
         <div className="nl-feature-list">

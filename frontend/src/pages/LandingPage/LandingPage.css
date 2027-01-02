@@ -429,6 +429,10 @@ body.dark-mode .hero h1 {
   color: #f7f7f5;
 }
 
+body.dark-mode .hero h1 em {
+  color: var(--nl-accent);
+}
+
 body.dark-mode .hero p {
   color: #9ca3af;
 }
@@ -793,7 +797,11 @@ body.dark-mode .join-btn:hover {
   }
 
   .landing-page .hero h1 {
-    font-size: clamp(20px, 8vw, 28px);
+    font-size: clamp(18px, 7vw, 26px);
+  }
+
+  .landing-page .hero .eyebrow {
+    font-size: 8px;
   }
 
   .landing-page .hero p {
@@ -927,6 +935,9 @@ body.dark-mode .join-btn:hover {
 }
 
 .nl-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 8.5px;
   font-weight: 700;
   text-transform: uppercase;
@@ -1728,6 +1739,34 @@ body.dark-mode .nl-quick-access .nl-quick-link {
   margin-inline: auto;
 }
 
+body.dark-mode #nl-business .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-magazines .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-latest .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-podcasts .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-testimonials .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-faq .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
+body.dark-mode #nl-partners .nl-section-head h2 {
+  color: var(--nl-accent);
+}
+
 /* ===== Culture & Lifestyle ===== */
 #nl-culture {
   max-width: 1100px;
@@ -2509,9 +2548,23 @@ body.dark-mode .nl-podcast-player {
   margin-inline: auto;
 }
 
+#nl-partners .nl-kicker {
+  background: transparent;
+  color: #6f6f6f;
+  padding: 0;
+  border-radius: 0;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+
+body.dark-mode #nl-partners .nl-kicker {
+  color: #9ca3af;
+}
+
 .nl-partners-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 14px;
 }
 
@@ -2562,24 +2615,47 @@ body.dark-mode .nl-partner-name {
   }
 }
 
+.nl-partners-track {
+  display: contents;
+}
+
+.nl-partner-tile-dup {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .nl-partners-grid {
-    display: flex;
-    overflow-x: auto;
-    gap: 10px;
+    overflow: hidden;
     padding-bottom: 6px;
-    scrollbar-width: thin;
+  }
+
+  .nl-partners-track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    animation: nl-partners-marquee 22s linear infinite;
+  }
+
+  @media (hover: hover) {
+    .nl-partners-track:hover {
+      animation-play-state: paused;
+    }
+  }
+
+  .nl-partners-grid .nl-partner-tile-dup {
+    display: flex;
   }
 
   .nl-partner-tile {
     flex: 0 0 auto;
-    width: 96px;
-    padding: 14px 10px;
+    width: 12vw;
+    margin-right: 3vw;
+    padding: 12px 6px;
   }
 
   .nl-partner-logo {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
   }
 
   .nl-partner-name {
@@ -2588,6 +2664,25 @@ body.dark-mode .nl-partner-name {
 
   #nl-partners .nl-section-head a {
     display: none;
+  }
+}
+
+@keyframes nl-partners-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-33.3333%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-partners-track {
+    animation: none;
+  }
+
+  .nl-partners-grid {
+    overflow-x: auto;
   }
 }
 

@@ -4,7 +4,7 @@ import './HeroCollage.css';
 const HeroCollage = ({ className = '' }) => (
   <div className={`hero-collage ${className}`} aria-hidden="true">
     <div className="hero-collage__tile hero-collage__tile--a">
-      <img src="/landing-hero-3.jpeg" alt="" />
+      <img src="/smokies.png" alt="" />
     </div>
     <div className="hero-collage__tile hero-collage__tile--b">
       <img src="/landing-hero-1.jpeg" alt="" />

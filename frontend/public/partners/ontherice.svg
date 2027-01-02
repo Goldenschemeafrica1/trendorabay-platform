@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="102" viewBox="0 0 110 102">
+  <title>OnTheRice</title>
+  <defs>
+    <radialGradient id="rice" cx="63" cy="60" r="47" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffc91a"/>
+      <stop offset=".43" stop-color="#ff8c00"/>
+      <stop offset=".76" stop-color="#ff3c00"/>
+      <stop offset="1" stop-color="#f20d00"/>
+    </radialGradient>
+    <linearGradient id="sweep" x1="32" y1="82" x2="86" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff1900"/>
+      <stop offset=".52" stop-color="#ef1700"/>
+      <stop offset="1" stop-color="#541209"/>
+    </linearGradient>
+  </defs>
+  <path fill="#080808" d="M55 1C84 0 108 21 109 48C111 72 91 96 66 99L54 88C73 87 90 71 90 55C90 36 76 23 58 23C43 23 30 31 23 44C16 57 15 75 22 88C8 80 1 69 1 56C0 29 25 3 55 1Z"/>
+  <circle cx="47.5" cy="71.5" r="26" fill="url(#rice)"/>
+  <path fill="url(#sweep)" d="M22 69C23 83 36 88 52 87C69 86 85 80 94 72C86 85 75 94 61 98C43 103 23 99 20 84C19 79 20 73 22 69Z"/>
+</svg>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import './CategoryDetailPage.css';
 
 const CategoryDetailPage = () => {
@@ -141,7 +142,7 @@ const CategoryDetailPage = () => {
                   <div className="business-cover" style={{backgroundImage: `url('${business.cover}')`}}></div>
                   <h3>{business.name}</h3>
                   <div className="business-cat">{business.category}</div>
-                  <div className="location">📍 {business.location}</div>
+                  <div className="location"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {business.location}</div>
                   {business.verified && <span className="verified-badge">✓ Verified</span>}
                 </div>
               ))}
@@ -158,7 +159,7 @@ const CategoryDetailPage = () => {
                   <div className="creator-avatar" style={{backgroundImage: `url('${creator.avatar}')`}}></div>
                   <h3>{creator.name}</h3>
                   <div className="creator-profession">{creator.profession}</div>
-                  <div className="location">📍 {creator.location}</div>
+                  <div className="location"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {creator.location}</div>
                 </div>
               ))}
             </div>
@@ -174,7 +175,7 @@ const CategoryDetailPage = () => {
                   <h3>{service.name}</h3>
                   <div className="service-cat">{service.category}</div>
                   <p>{service.desc}</p>
-                  <div className="location">📍 {service.location}</div>
+                  <div className="location"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {service.location}</div>
                   <div className="service-footer">
                     <button className="btn-card" style={{flex:1}}>View Profile</button>
                   </div>

@@ -61,7 +61,9 @@ const PARTNERS = [
   { name: 'Arise Magazine', logo: '/partners/partner1.jpeg' },
   { name: 'Waxxes Animation', logo: '/partners/partner2.jpeg' },
   { name: 'WCI Forum', logo: '/partners/partner3.jpeg' },
-  { name: 'Golden Scheme Africa', logo: '/partners/golden-scheme-africa.jpg' }
+  { name: 'Golden Scheme Africa', logo: '/partners/golden-scheme-africa.jpg' },
+  { name: 'OnTheRice', logo: '/partners/ontherice.svg' },
+  { name: 'Golden Harvest', logo: '/partners/golden-harvest.jpg' }
 ];
 
 const STEPS = [
@@ -223,7 +225,7 @@ const PartnerPage = () => {
             </div>
           </div>
           <div className="pp-hero-art">
-            <div className="pp-tile ta"><img src="/landing-hero-3.jpeg" alt="Partnership" /></div>
+            <div className="pp-tile ta"><img src="/smokies.png" alt="Partnership" /></div>
             <div className="pp-tile tb"><img src="/landing-hero-1.jpeg" alt="Creators" /></div>
             <div className="pp-tile tc"><img src="/landing-hero-2.jpeg" alt="Community" /></div>
           </div>
@@ -256,6 +258,27 @@ const PartnerPage = () => {
         </div>
       </section>
 
+      {/* CURRENT PARTNERS */}
+      <section className="current-section">
+        <div className="wrap">
+          <div className="section-head reveal" style={{ textAlign: 'center', marginLeft: 'auto', marginRight: 'auto' }}>
+            <span className="eyebrow" style={{ marginLeft: 'auto' }}>Our partners</span>
+            <h2>Working with 42+ organizations.</h2>
+            <p>From coastal hotels and East African publications to fintech companies and cultural institutions — these are some of the organizations we work with.</p>
+          </div>
+          <div className="partners-logo-grid reveal">
+            {PARTNERS.map((p) => (
+              <div className="partner-tile" key={p.name}>
+                {p.logo && <img className="pt-logo" src={p.logo} alt={p.name} />}
+                <div className="pt-name">{p.name}</div>
+                {p.type && <div className="pt-type">{p.type}</div>}
+              </div>
+            ))}
+          </div>
+          <p className="partners-note reveal"><strong>Interested in joining them?</strong> We're always open to new partnerships that share our mission of building Africa's creative infrastructure.</p>
+        </div>
+      </section>
+
       {/* WHY PARTNER */}
       <section className="section" id="why">
         <div className="wrap">
@@ -276,27 +299,6 @@ const PartnerPage = () => {
               );
             })}
           </div>
-        </div>
-      </section>
-
-      {/* CURRENT PARTNERS */}
-      <section className="current-section">
-        <div className="wrap">
-          <div className="section-head reveal" style={{ textAlign: 'center', marginLeft: 'auto', marginRight: 'auto' }}>
-            <span className="eyebrow" style={{ marginLeft: 'auto' }}>Our partners</span>
-            <h2>Working with 42+ organizations.</h2>
-            <p>From coastal hotels and East African publications to fintech companies and cultural institutions — these are some of the organizations we work with.</p>
-          </div>
-          <div className="partners-logo-grid reveal">
-            {PARTNERS.map((p) => (
-              <div className="partner-tile" key={p.name} onClick={() => showToast('Partner profile — demo.', 'info')}>
-                {p.logo && <img className="pt-logo" src={p.logo} alt={p.name} />}
-                <div className="pt-name">{p.name}</div>
-                {p.type && <div className="pt-type">{p.type}</div>}
-              </div>
-            ))}
-          </div>
-          <p className="partners-note reveal"><strong>Interested in joining them?</strong> We're always open to new partnerships that share our mission of building Africa's creative infrastructure.</p>
         </div>
       </section>
 
@@ -326,15 +328,15 @@ const PartnerPage = () => {
           <div className="case reveal">
             <div className="case-content">
               <div className="case-tag">Featured partnership</div>
-              <h2>How Sarova Hotels reached <em>1.4M people</em> through a co-published campaign.</h2>
+              <h2>How Golden Scheme Africa reached <em>1.4M people</em> through a co-published campaign.</h2>
               <p>A year-long partnership combining sponsored editorial, newsletter placements, an Instagram-driven campaign and priority brand listings on the platform.</p>
-              <p>The campaign drove 1,400+ direct booking enquiries and made Sarova one of the most recognised hospitality brands on Trendorabay.</p>
+              <p>The campaign drove 1,400+ direct enquiries and made Golden Scheme Africa one of the most recognised programmes on Trendorabay.</p>
               <div className="case-quote">"Trendorabay understood something most media companies don't — that African brands need infrastructure, not just reach. The editorial partnership felt like a collaboration, not an ad buy."</div>
               <div className="case-attribution">
-                <div className="case-av">ZK</div>
+                <div className="case-av">GS</div>
                 <div>
-                  <div className="case-name">Zawadi Kimani</div>
-                  <div className="case-role">Brand Director, Sarova Hotels</div>
+                  <div className="case-name">Golden Scheme Africa</div>
+                  <div className="case-role">Program Team</div>
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import api from '../../services/api';
 import CreatorDetailPageSkeleton from './CreatorDetailPageSkeleton';
 import HeroCollage from '../../components/HeroCollage/HeroCollage';
@@ -185,7 +186,7 @@ const CreatorDetailPage = () => {
                   <div className="c-row-info">
                     <div className="c-row-name">{c.name}</div>
                     <div className="c-row-title">{c.title}</div>
-                    <div className="c-row-loc">📍 {c.location}</div>
+                    <div className="c-row-loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {c.location}</div>
                   </div>
                   <div className={`c-row-dot ${c.available ? '' : 'off'}`}></div>
                 </div>
@@ -207,7 +208,7 @@ const CreatorDetailPage = () => {
                 <div className="dp-id">
                   <h1>{creator.name}</h1>
                   <div className="role">{creator.title}</div>
-                  <div className="loc">📍 {creator.location}</div>
+                  <div className="loc"><MapPin size={12} style={{ verticalAlign: 'text-bottom' }} /> {creator.location}</div>
                   <div className="url">{creator.category}</div>
                   {creator.tools.length > 0 && (
                     <div className="tag-row dp-expertise">

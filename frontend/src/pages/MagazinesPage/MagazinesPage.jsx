@@ -172,7 +172,7 @@ const MagazinesPage = () => {
             <p>Every issue is a rich deep dive celebrating the people, ideas, and culture shaping our future—straight from the streets to the world.</p>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Magazine" /></div>
+            <div className="tile ta"><img src="/smokies.png" alt="Magazine" /></div>
             <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Culture" /></div>
             <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Stories" /></div>
           </div>

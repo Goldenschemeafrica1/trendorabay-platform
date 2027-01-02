@@ -76,7 +76,7 @@ const CommunityList = ({
           </div>
         </div>
         <div className="hero-art">
-          <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Music" /></div>
+          <div className="tile ta"><img src="/smokies.png" alt="Music" /></div>
           <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Technology" /></div>
           <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Fashion" /></div>
         </div>

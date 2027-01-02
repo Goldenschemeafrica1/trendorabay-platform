@@ -34,7 +34,7 @@ const SubscribePage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="African fashion" /></div>
+            <div className="tile ta"><img src="/smokies.png" alt="African fashion" /></div>
             <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Creator" /></div>
             <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Art" /></div>
           </div>

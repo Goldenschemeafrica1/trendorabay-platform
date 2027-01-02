@@ -178,7 +178,7 @@
 .podcast-page .featured h3 {
   font-family: var(--serif);
   font-weight: 500;
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-size: clamp(1.15rem, 2vw, 1.7rem);
   line-height: 1.08;
   letter-spacing: -0.025em;
   margin-top: 0.9rem;

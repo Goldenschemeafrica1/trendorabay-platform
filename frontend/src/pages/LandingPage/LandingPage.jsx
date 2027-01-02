@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { MapPin } from 'lucide-react';
 import { toast } from 'react-toastify';
 import api from '../../services/api';
 import AdBanner from '../../components/ads/AdBanner';
@@ -113,21 +114,21 @@ const initialOpportunities = [
 const testimonials = [
   {
     quote: 'Trendorabay is the first platform that actually feels like it was built for us — our stories, our hustle, our culture.',
-    name: 'Amara Njoroge',
-    role: 'Founder, Nairobi',
-    initials: 'AN',
+    name: 'Ibrahim Ndeje',
+    role: 'Founder, GG2 labs',
+    initials: 'IN',
   },
   {
-    quote: 'I read an issue on my commute and pitched my startup the same week. The community here moves fast.',
-    name: 'Kwame Mensah',
-    role: 'Creator & Entrepreneur, Accra',
-    initials: 'KM',
+    quote: 'Trendorabay is where I found my sound and my people — the community here moves fast.',
+    name: 'Jay Kivuva',
+    role: 'Music Producer, Nairobi',
+    initials: 'JK',
   },
   {
-    quote: 'From the magazine to the marketplace, it’s become my daily source for what’s happening across the continent.',
-    name: 'Zainab Diallo',
-    role: 'Designer, Dakar',
-    initials: 'ZD',
+    quote: 'Between lectures and deadlines, Trendorabay is my daily source for what\'s happening across the continent.',
+    name: 'Frankline Kariuki',
+    role: 'Student, Nairobi',
+    initials: 'FK',
   },
 ];
 
@@ -136,6 +137,8 @@ const partners = [
   { name: 'Waxxes Animation', logo: '/partners/partner2.jpeg' },
   { name: 'WCI Forum', logo: '/partners/partner3.jpeg' },
   { name: 'Golden Scheme Africa', logo: '/partners/golden-scheme-africa.jpg' },
+  { name: 'OnTheRice', logo: '/partners/ontherice.svg' },
+  { name: 'Golden Harvest', logo: '/partners/golden-harvest.jpg' },
 ];
 
 const LandingPage = () => {
@@ -529,7 +532,7 @@ const LandingPage = () => {
               alt="Trendorabay T-shirt merchandise"
               className="nl-merch-visual"
               loading="lazy"
-              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+              style={{ display: 'block', width: '100%', height: '100%', objectFit: 'contain' }}
             />
           </div>
         </section>
@@ -538,7 +541,7 @@ const LandingPage = () => {
         <section id="nl-business" className="nl-section nl-two-col">
           <div>
             <div className="nl-section-head">
-              <h2>✦ Must Read</h2>
+              <h2>✦ Global Stories</h2>
               <Link to="/stories">EXPLORE →</Link>
             </div>
             <div className="nl-feature-list">
@@ -563,7 +566,7 @@ const LandingPage = () => {
                   <div>
                     <div className="nl-card-tags">
                       <span className="nl-tag">{feature.tag}</span>
-                      {feature.country && <span className="nl-country">📍 {feature.country}</span>}
+                      {feature.country && <span className="nl-country"><MapPin size={10} /> {feature.country}</span>}
                     </div>
                     <h3>{feature.title}</h3>
                     <p className="nl-excerpt">{feature.excerpt}</p>
@@ -626,7 +629,7 @@ const LandingPage = () => {
                   <div className="nl-card-body">
                     <div className="nl-card-tags">
                       <span className="nl-tag">{story.tag}</span>
-                      {story.country && <span className="nl-country">📍 {story.country}</span>}
+                      {story.country && <span className="nl-country"><MapPin size={10} /> {story.country}</span>}
                     </div>
                     <h3>{story.title}</h3>
                     <p>{story.excerpt}</p>
@@ -864,12 +867,14 @@ const LandingPage = () => {
             <Link to="/partner">Become a partner</Link>
           </div>
           <div className="nl-partners-grid">
-            {partners.map((p) => (
-              <div className="nl-partner-tile" key={p.name}>
-                <img className="nl-partner-logo" src={p.logo} alt={p.name} loading="lazy" />
-                <div className="nl-partner-name">{p.name}</div>
-              </div>
-            ))}
+            <div className="nl-partners-track">
+              {[...partners, ...partners, ...partners].map((p, i) => (
+                <div className={`nl-partner-tile${i >= partners.length ? ' nl-partner-tile-dup' : ''}`} key={`${p.name}-${i}`}>
+                  <img className="nl-partner-logo" src={p.logo} alt={p.name} loading="eager" />
+                  <div className="nl-partner-name">{p.name}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 

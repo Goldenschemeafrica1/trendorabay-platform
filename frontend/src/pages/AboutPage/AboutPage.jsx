@@ -44,7 +44,7 @@ const AboutPage = () => {
             </div>
           </div>
           <div className="hero-art">
-            <div className="tile ta"><img src="/landing-hero-3.jpeg" alt="Trendorabay Magazine Issue 001" /></div>
+            <div className="tile ta"><img src="/smokies.png" alt="Trendorabay Magazine Issue 001" /></div>
             <div className="tile tb"><img src="/landing-hero-1.jpeg" alt="Road to 10,000 Followers" /></div>
             <div className="tile tc"><img src="/landing-hero-2.jpeg" alt="Join Our Team" /></div>
           </div>

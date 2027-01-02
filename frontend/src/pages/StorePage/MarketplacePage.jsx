@@ -278,7 +278,7 @@ const MarketplacePage = () => {
           </div>
           <div className="hero-art">
             <div className="tile t1">
-              <img src="/landing-hero-3.jpeg" alt="Trendorabay Hoodie" />
+              <img src="/smokies.png" alt="Trendorabay Hoodie" />
             </div>
             <div className="tile t2">
               <img src="/landing-hero-1.jpeg" alt="Trendorabay Merchandise Bag" />
